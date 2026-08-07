@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coffee Grindr — build &amp; deploy guide</title>
+<style>
+  :root {
+    --charcoal: #2C2C2A;
+    --stone: #B4B2A9;
+    --stone-light: #F1EFE8;
+    --rust: #C1432F;
+    --amber: #C77A2A;
+    --olive: #A8952C;
+    --moss: #5E8A3E;
+    --paper: #FBFAF7;
+    --border: #E3E0D6;
+    --code-bg: #22221F;
+    --code-text: #E8E5DA;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--charcoal);
+    background: var(--paper);
+    line-height: 1.6;
+  }
+  a { color: var(--rust); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .layout { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+
+  nav.toc {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    background: var(--charcoal); color: var(--stone-light); padding: 2rem 1.5rem;
+  }
+  nav.toc .brand { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  nav.toc .brand span { color: var(--rust); }
+  nav.toc .tagline { font-size: 12px; color: var(--stone); margin-bottom: 2rem; }
+  nav.toc h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--stone); margin: 1.5rem 0 0.5rem; font-weight: 600; }
+  nav.toc ul { list-style: none; margin: 0; padding: 0; }
+  nav.toc li a { display: block; color: var(--stone-light); font-size: 13.5px; padding: 5px 0; opacity: 0.85; }
+  nav.toc li a:hover { opacity: 1; color: #fff; text-decoration: none; }
+
+  main { padding: 3rem 4rem 6rem; max-width: 880px; }
+
+  header.doc-header { margin-bottom: 3rem; padding-bottom: 2rem; border-bottom: 2px solid var(--charcoal); }
+  header.doc-header .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--stone); font-weight: 600; }
+  header.doc-header h1 { font-size: 34px; margin: 6px 0 8px; }
+  header.doc-header h1 span { color: var(--rust); }
+  header.doc-header .sub { font-size: 15px; color: #6b6a63; }
+
+  section { margin-bottom: 3.5rem; scroll-margin-top: 2rem; }
+  section h2 { font-size: 22px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 1.25rem; }
+  section h3 { font-size: 16px; margin: 1.75rem 0 0.75rem; }
+  section p { font-size: 15px; }
+  section ul, section ol { font-size: 15px; padding-left: 1.4rem; }
+  section li { margin-bottom: 4px; }
+
+  .status-note {
+    font-size: 13px; background: var(--stone-light); border-left: 3px solid var(--amber);
+    padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 1rem 0; color: #4a4a43;
+  }
+  .status-note strong { color: var(--charcoal); }
+
+  code { font-family: "SF Mono", Consolas, Menlo, monospace; font-size: 13px; background: var(--stone-light); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); padding: 1.1rem 1.3rem; border-radius: 10px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; }
+  pre code { background: none; padding: 0; color: inherit; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 1rem 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: #6b6a63; }
+
+  .flow-steps { counter-reset: step; list-style: none; padding: 0; }
+  .flow-steps li { counter-increment: step; position: relative; padding-left: 34px; margin-bottom: 18px; }
+  .flow-steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 0;
+    width: 24px; height: 24px; border-radius: 50%; background: var(--charcoal); color: #fff;
+    font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+  }
+  .flow-steps li h4 { margin: 0 0 4px; font-size: 15px; }
+  .flow-steps li p { margin: 0; font-size: 14px; color: #5a5951; }
+
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 1.25rem 0; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card h4 { margin: 0 0 6px; font-size: 14px; }
+  .card p { margin: 0; font-size: 13px; color: #5a5951; }
+
+  footer { font-size: 12px; color: #8a897f; padding-top: 2rem; border-top: 1px solid var(--border); }
+
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; }
+    main { padding: 2rem 1.25rem 4rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <nav class="toc">
+    <div class="brand">Coffee Grind<span>r</span></div>
+    <div class="tagline">build &amp; deploy guide</div>
+
+    <h4>Setup</h4>
+    <ul>
+      <li><a href="#approach">Recommended approach</a></li>
+      <li><a href="#accounts">Accounts you'll need</a></li>
+    </ul>
+
+    <h4>Build</h4>
+    <ul>
+      <li><a href="#build-steps">Step-by-step build</a></li>
+      <li><a href="#modular">Building modularly with Claude</a></li>
+    </ul>
+
+    <h4>Ship</h4>
+    <ul>
+      <li><a href="#deploy">Deploying to your iPhone</a></li>
+    </ul>
+
+    <h4>Iterate</h4>
+    <ul>
+      <li><a href="#develop">Developing after launch</a></li>
+      <li><a href="#native">Going native later</a></li>
+    </ul>
+  </nav>
+
+  <main>
+
+    <header class="doc-header">
+      <div class="label">Companion to coffee-grindr-spec.html</div>
+      <h1>Build &amp; deploy <span>guide</span></h1>
+      <div class="sub">How to turn the spec into a running app on your iPhone, using Claude to build it — and how to keep changing it afterward.</div>
+    </header>
+
+    <section id="approach">
+      <h2>Recommended approach: PWA</h2>
+      <p>
+        Since push notifications are out of v1, you don't need native app infrastructure at all.
+        A <strong>Progressive Web App (PWA)</strong> gets you a real, installable, home-screen app icon on your iPhone —
+        camera, GPS, and offline caching all work through standard web APIs — without an Apple Developer account
+        or App Store review.
+      </p>
+      <div class="card-grid">
+        <div class="card">
+          <h4>PWA (recommended)</h4>
+          <p>Build once in Next.js, deploy to a URL, "Add to Home Screen" from Safari. Updates go live instantly on next open — no review, no waiting.</p>
+        </div>
+        <div class="card">
+          <h4>Native (later, if needed)</h4>
+          <p>Expo/React Native, distributed via TestFlight or the App Store. More overhead — worth it only if you later want push notifications or deeper OS integration. See <a href="#native">Going native later</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="accounts">
+      <h2>Accounts you'll need</h2>
+      <table>
+        <tr><th>Service</th><th>For</th><th>Cost</th></tr>
+        <tr><td>Supabase</td><td>Database, auth, photo storage</td><td>Free tier is plenty for two users</td></tr>
+        <tr><td>GitHub</td><td>Hosting your code, version history</td><td>Free</td></tr>
+        <tr><td>Vercel</td><td>Deploying the Next.js app to a public URL</td><td>Free tier is plenty</td></tr>
+        <tr><td>Mapbox <em>or</em> Google Places</td><td>Map rendering + cafe search</td><td>Free tier covers low-volume personal use</td></tr>
+      </table>
+    </section>
+
+    <section id="build-steps">
+      <h2>Step-by-step build</h2>
+      <ol class="flow-steps">
+        <li>
+          <h4>Set up Supabase</h4>
+          <p>Create a project. Run the SQL from the spec's <code>#schema</code> section to create <code>clubs</code>, <code>club_members</code>, <code>cafes</code>, <code>entries</code>, <code>wishlist_items</code>, and <code>profiles</code>. Enable Row Level Security and apply the policies from <code>#rls</code>. Create a Storage bucket for entry photos.</p>
+        </li>
+        <li>
+          <h4>Scaffold the Next.js project</h4>
+          <p>Start a new Next.js app configured as a PWA (a manifest file, service worker, and icons — Claude Code can set this up directly). Connect it to your Supabase project using the Supabase JS client.</p>
+        </li>
+        <li>
+          <h4>Build auth</h4>
+          <p>Sign-up/login screens using Supabase Auth. Add the profile-creation step (display name, avatar, home city, bio, go-to order) right after first sign-up.</p>
+        </li>
+        <li>
+          <h4>Build screen by screen, using the spec</h4>
+          <p>Work through the spec's Feature sections one at a time — Map, Add entry flow, Wishlist, Feed, Profile, Coffee Clubs. See <a href="#modular">Building modularly with Claude</a> for exactly how to hand each section over.</p>
+        </li>
+        <li>
+          <h4>Test locally</h4>
+          <p>Run the app locally (<code>npm run dev</code>), test on your phone over your local network to check camera/GPS behavior on real iOS Safari, not just desktop.</p>
+        </li>
+        <li>
+          <h4>Push to GitHub, deploy on Vercel</h4>
+          <p>Connect your GitHub repo to Vercel. Every push to your main branch auto-deploys to a live URL.</p>
+        </li>
+        <li>
+          <h4>Add to your iPhone home screen</h4>
+          <p>Open the deployed URL in Safari on your iPhone → Share button → "Add to Home Screen." You now have a real app icon, launching full-screen without browser chrome.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="modular">
+      <h2>Building modularly with Claude</h2>
+      <p>The spec was written so each section is self-contained — this is exactly what makes it hand-off-able to a model one piece at a time, instead of dumping the whole document in at once.</p>
+      <ol class="flow-steps">
+        <li>
+          <h4>Open the section you're building</h4>
+          <p>e.g. <code>#entry-flow</code> for the add-coffee flow. Copy just that section (and <code>#schema</code>/<code>#design-system</code> for reference) into your prompt to Claude.</p>
+        </li>
+        <li>
+          <h4>Give Claude the surrounding context</h4>
+          <p>Point it at the relevant existing files in your repo (e.g. your Supabase client setup, your existing Map component) so new code matches what's already there instead of reinventing patterns.</p>
+        </li>
+        <li>
+          <h4>Ask for one screen or component at a time</h4>
+          <p>Smaller, well-scoped asks ("build the rating dial component using the design-system section") produce more reliable results than "build the whole app."</p>
+        </li>
+        <li>
+          <h4>Review, run, iterate</h4>
+          <p>Test each piece before moving to the next section — much easier to debug one component than a whole app's worth of changes at once.</p>
+        </li>
+      </ol>
+      <div class="status-note">
+        <strong>Tip:</strong> Claude Code (in the terminal, VS Code, or the desktop app) is built for exactly this workflow —
+        it can read your existing repo, make edits across multiple files, and run/test commands directly, rather than you
+        copy-pasting code back and forth.
+      </div>
+    </section>
+
+    <section id="deploy">
+      <h2>Deploying to your iPhone</h2>
+      <ol class="flow-steps">
+        <li><h4>Deploy to Vercel</h4><p>Connect your GitHub repo; Vercel builds and hosts it at a URL like <code>coffee-grindr.vercel.app</code>.</p></li>
+        <li><h4>Open the URL in Safari on iPhone</h4><p>Not Chrome — iOS's "Add to Home Screen" PWA support is specifically tied to Safari.</p></li>
+        <li><h4>Tap Share → Add to Home Screen</h4><p>Name it "Coffee Grindr," confirm. It now behaves like an installed app: its own icon, full-screen launch, no address bar.</p></li>
+        <li><h4>Send the URL to your friend</h4><p>Same steps on their phone — they sign up, and once they're added to a Coffee Club (via your invite code), they're sharing your map.</p></li>
+      </ol>
+    </section>
+
+    <section id="develop">
+      <h2>Developing after launch</h2>
+      <p>Because it's a PWA, there's no App Store review cycle standing between you and a change going live.</p>
+      <ol class="flow-steps">
+        <li><h4>Make changes locally</h4><p>Use Claude Code against your repo as before — fix a bug, add a feature, adjust a screen.</p></li>
+        <li><h4>Test locally</h4><p>Same local-network-on-your-phone testing as during the initial build.</p></li>
+        <li><h4>Push to GitHub</h4><p><code>git push</code> to your main branch.</p></li>
+        <li><h4>Vercel auto-deploys</h4><p>Usually live within a minute or two of the push, no manual step required.</p></li>
+        <li><h4>Refresh on your phone</h4><p>Close and reopen the app (or pull to refresh, depending on your service worker's cache strategy) to pick up the new version.</p></li>
+      </ol>
+      <p>This means you can genuinely keep iterating on Coffee Grindr indefinitely — new features, fixes, or entire new sections of the spec — using the same Claude-assisted, section-by-section workflow you used to build it the first time.</p>
+    </section>
+
+    <section id="native">
+      <h2>Going native later</h2>
+      <p>If you ever want push notifications, deeper camera/photo integration, or a real App Store listing, the path is Expo/React Native:</p>
+      <ul>
+        <li>An Apple Developer Program account (<strong>$99/year</strong>) is required for TestFlight or App Store distribution</li>
+        <li>Expo's push notification service handles cross-platform push cleanly, unlike the patchier iOS Safari Web Push situation</li>
+        <li>Your Supabase schema and RLS policies carry over unchanged — this is a frontend/deployment decision, not a data-layer one</li>
+        <li>TestFlight alone (without a public App Store listing) is enough for sharing a native build with just you and your friend, and doesn't require full App Store review</li>
+      </ul>
+      <p>Not necessary for v1 — worth revisiting only once the PWA's limitations actually show up in real use.</p>
+    </section>
+
+    <footer>
+      Coffee Grindr build &amp; deploy guide · pairs with coffee-grindr-spec.html · hand any single section to a model along with the relevant spec section for focused, scoped builds.
+    </footer>
+
+  </main>
+</div>
+
+</body>
+</html>

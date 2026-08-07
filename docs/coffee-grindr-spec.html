@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coffee Grindr — build spec</title>
+<style>
+  :root {
+    --charcoal: #2C2C2A;
+    --stone: #B4B2A9;
+    --stone-light: #F1EFE8;
+    --rust: #C1432F;
+    --amber: #C77A2A;
+    --olive: #A8952C;
+    --moss: #5E8A3E;
+    --ochre: #EF9F27;
+    --paper: #FBFAF7;
+    --border: #E3E0D6;
+    --code-bg: #22221F;
+    --code-text: #E8E5DA;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--charcoal);
+    background: var(--paper);
+    line-height: 1.6;
+  }
+  a { color: var(--rust); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+  }
+
+  nav.toc {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--charcoal);
+    color: var(--stone-light);
+    padding: 2rem 1.5rem;
+  }
+  nav.toc .brand {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  nav.toc .brand span { color: var(--rust); }
+  nav.toc .tagline {
+    font-size: 12px;
+    color: var(--stone);
+    margin-bottom: 2rem;
+  }
+  nav.toc h4 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--stone);
+    margin: 1.5rem 0 0.5rem;
+    font-weight: 600;
+  }
+  nav.toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  nav.toc li a {
+    display: block;
+    color: var(--stone-light);
+    font-size: 13.5px;
+    padding: 5px 0;
+    opacity: 0.85;
+  }
+  nav.toc li a:hover { opacity: 1; color: #fff; text-decoration: none; }
+
+  main {
+    padding: 3rem 4rem 6rem;
+    max-width: 880px;
+  }
+
+  header.doc-header {
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 2px solid var(--charcoal);
+  }
+  header.doc-header .label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--stone);
+    font-weight: 600;
+  }
+  header.doc-header h1 {
+    font-size: 34px;
+    margin: 6px 0 8px;
+  }
+  header.doc-header h1 span { color: var(--rust); }
+  header.doc-header .sub {
+    font-size: 15px;
+    color: #6b6a63;
+  }
+
+  section {
+    margin-bottom: 3.5rem;
+    scroll-margin-top: 2rem;
+  }
+  section h2 {
+    font-size: 22px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 1.25rem;
+  }
+  section h3 {
+    font-size: 16px;
+    margin: 1.75rem 0 0.75rem;
+  }
+  section p { font-size: 15px; }
+  section ul, section ol { font-size: 15px; padding-left: 1.4rem; }
+  section li { margin-bottom: 4px; }
+
+  .status-note {
+    font-size: 13px;
+    background: var(--stone-light);
+    border-left: 3px solid var(--ochre);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    margin: 1rem 0;
+    color: #4a4a43;
+  }
+  .status-note strong { color: var(--charcoal); }
+
+  code {
+    font-family: "SF Mono", Consolas, Menlo, monospace;
+    font-size: 13px;
+    background: var(--stone-light);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 1.1rem 1.3rem;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 1rem 0;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: #6b6a63; }
+
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; margin: 1rem 0; }
+  .swatch { text-align: center; }
+  .swatch .chip {
+    width: 84px; height: 56px; border-radius: 8px; margin-bottom: 6px;
+    display: flex; align-items: flex-end; justify-content: flex-start; padding: 6px;
+  }
+  .swatch .name { font-size: 12px; font-weight: 600; }
+  .swatch .hex { font-size: 11px; color: #6b6a63; }
+
+  .ramp-bar {
+    height: 40px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #C1432F 0%, #C77A2A 33%, #A8952C 66%, #5E8A3E 100%);
+    margin: 0.75rem 0 1.5rem;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 1.25rem 0;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .card h4 { margin: 0 0 6px; font-size: 14px; }
+  .card p { margin: 0; font-size: 13px; color: #5a5951; }
+
+  .flow-steps {
+    counter-reset: step;
+    list-style: none;
+    padding: 0;
+  }
+  .flow-steps li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 34px;
+    margin-bottom: 14px;
+  }
+  .flow-steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--charcoal);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .decisions-list li { margin-bottom: 10px; }
+  .decisions-list .tag {
+    display: inline-block;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--ochre);
+    color: #412402;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 8px;
+    font-weight: 600;
+  }
+
+  footer {
+    font-size: 12px;
+    color: #8a897f;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; }
+    main { padding: 2rem 1.25rem 4rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <nav class="toc">
+    <div class="brand">Coffee Grind<span>r</span></div>
+    <div class="tagline">rate it, date it, snap it, map it</div>
+
+    <h4>Overview</h4>
+    <ul>
+      <li><a href="#summary">Product summary</a></li>
+      <li><a href="#navigation">Navigation</a></li>
+      <li><a href="#stack">Tech stack</a></li>
+    </ul>
+
+    <h4>Identity</h4>
+    <ul>
+      <li><a href="#palette">Palette</a></li>
+      <li><a href="#logo">Logo</a></li>
+      <li><a href="#beans">Bean & dial system</a></li>
+      <li><a href="#design-system">App-wide design system</a></li>
+    </ul>
+
+    <h4>Data</h4>
+    <ul>
+      <li><a href="#schema">Schema</a></li>
+      <li><a href="#rls">Access rules (RLS)</a></li>
+    </ul>
+
+    <h4>Features</h4>
+    <ul>
+      <li><a href="#clubs">Coffee Clubs</a></li>
+      <li><a href="#map">Map &amp; filters</a></li>
+      <li><a href="#entry-flow">Add entry flow</a></li>
+      <li><a href="#wishlist">Wishlist</a></li>
+      <li><a href="#feed">Feed</a></li>
+      <li><a href="#home">Profile</a></li>
+    </ul>
+
+    <h4>Reference</h4>
+    <ul>
+      <li><a href="#screens">Screen inventory</a></li>
+      <li><a href="#decisions">Open decisions</a></li>
+    </ul>
+  </nav>
+
+  <main>
+
+    <header class="doc-header">
+      <div class="label">Build spec · v1</div>
+      <h1>Coffee Grind<span>r</span></h1>
+      <div class="sub">rate it, date it, snap it, map it — a shared, map-based coffee &amp; pastry journal for friend groups.</div>
+    </header>
+
+    <section id="summary">
+      <h2>Product summary</h2>
+      <p>
+        Coffee Grindr is a map-based journal for logging coffees and pastries at real cafes.
+        Users belong to one or more <strong>Coffee Clubs</strong> — small private groups (e.g. "me and my partner",
+        "Bristol coffee crew") — and everything logged is shared within the club it was logged to.
+        The core loop: find a cafe on the map, snap a photo, rate it on a 1–10 arc dial, add a comment,
+        and it's saved to a shared collection visible to your club.
+      </p>
+      <div class="card-grid">
+        <div class="card">
+          <h4>Core object</h4>
+          <p>An entry: one photo, one rating, one comment, tied to a cafe and a club.</p>
+        </div>
+        <div class="card">
+          <h4>Core surface</h4>
+          <p>A map of beans, colored by rating, with photos orbiting at street-level zoom.</p>
+        </div>
+        <div class="card">
+          <h4>Core social unit</h4>
+          <p>The Coffee Club — a group whose members see each other's entries and wishlist.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="navigation">
+      <h2>Navigation</h2>
+      <p>Three-tab structure, Instagram-style bottom tab bar. No separate "home" launcher screen — the Map tab fills that role directly.</p>
+      <div class="card-grid">
+        <div class="card">
+          <h4>Map <span style="font-weight:400;color:#8a897f;">(default tab)</span></h4>
+          <p>Opens on load. Prominent club selector up top, filterable by rating range/date/type, GPS-centered, jump-to-city search, and the "+ add coffee" action all live here.</p>
+        </div>
+        <div class="card">
+          <h4>Feed</h4>
+          <p>Reverse-chronological activity across your clubs. Shares the same filter state as Map.</p>
+        </div>
+        <div class="card">
+          <h4>Profile</h4>
+          <p>Your stats (cafes logged, wishlist count), your recent entries, and club management/settings.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="stack">
+      <h2>Tech stack</h2>
+      <table>
+        <tr><th>Layer</th><th>Choice</th><th>Why</th></tr>
+        <tr><td>Frontend</td><td>Next.js PWA, or Expo/React Native</td><td>PWA ships faster; native gives a real home-screen app and easier camera/GPS access</td></tr>
+        <tr><td>Map</td><td>Mapbox GL or Leaflet + OpenStreetMap</td><td>Free tier, good marker/clustering support</td></tr>
+        <tr><td>Backend</td><td>Supabase (Postgres + Auth + Storage)</td><td>Handles accounts, relational data, and photo storage in one place; Row Level Security maps cleanly onto club-scoped data</td></tr>
+        <tr><td>Places search</td><td>Any places API (Google Places, Mapbox Geocoding, or OSM Nominatim)</td><td>Powers the "search for a cafe" step; manual bean-drop is the fallback when a cafe isn't listed</td></tr>
+      </table>
+      <div class="status-note">
+        <strong>Open decision:</strong> PWA vs. native hasn't been locked in. It doesn't block starting on Supabase schema
+        or screen logic, since that layer is framework-agnostic — but decide before writing camera/GPS integration code.
+      </div>
+    </section>
+
+    <section id="palette">
+      <h2>Palette &amp; visual identity</h2>
+      <p>Base tones are neutral "concrete" colors; the rating ramp is a single continuous warm-to-earthy gradient so a bean at any score reads as a shade of one family, not a jump between clashing hues.</p>
+
+      <h3>Base tones</h3>
+      <div class="swatches">
+        <div class="swatch"><div class="chip" style="background:#2C2C2A;"></div><div class="name">Charcoal</div><div class="hex">#2C2C2A</div></div>
+        <div class="swatch"><div class="chip" style="background:#B4B2A9;"></div><div class="name">Stone</div><div class="hex">#B4B2A9</div></div>
+        <div class="swatch"><div class="chip" style="background:#F1EFE8;"></div><div class="name">Stone light</div><div class="hex">#F1EFE8</div></div>
+      </div>
+
+      <h3>Rating ramp (1–10, continuous)</h3>
+      <div class="ramp-bar"></div>
+      <div class="swatches">
+        <div class="swatch"><div class="chip" style="background:#C1432F;"></div><div class="name">Rust</div><div class="hex">#C1432F · low</div></div>
+        <div class="swatch"><div class="chip" style="background:#C77A2A;"></div><div class="name">Amber</div><div class="hex">#C77A2A</div></div>
+        <div class="swatch"><div class="chip" style="background:#A8952C;"></div><div class="name">Olive</div><div class="hex">#A8952C</div></div>
+        <div class="swatch"><div class="chip" style="background:#5E8A3E;"></div><div class="name">Moss</div><div class="hex">#5E8A3E · high</div></div>
+      </div>
+
+      <h3>Wishlist accent (outside the rating ramp)</h3>
+      <div class="swatches">
+        <div class="swatch"><div class="chip" style="background:#B4B2A9;"></div><div class="name">Stone</div><div class="hex">#B4B2A9</div></div>
+      </div>
+      <p>Stone is deliberately not on the rating ramp, so a wishlist bean can never be misread as a low or mid score.</p>
+    </section>
+
+    <section id="logo">
+      <h2>Logo</h2>
+      <p>Finalized app icon — a mug silhouette with a coffee bean cut into the body as negative space, on a rust background. Bold and flat by design, so it stays legible at small home-screen sizes.</p>
+      <div style="max-width:200px; margin: 0 auto 1rem;">
+        <svg width="100%" viewBox="0 0 160 160">
+          <rect width="160" height="160" rx="34" fill="#C1432F"/>
+          <path d="M46 58 L114 58 L106 122 Q80 130 54 122 Z" fill="#FBFAF7"/>
+          <rect x="42" y="50" width="76" height="14" rx="7" fill="#FBFAF7"/>
+          <path d="M112 68 Q136 68 136 88 Q136 108 112 106" stroke="#FBFAF7" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <ellipse cx="80" cy="90" rx="19" ry="26" fill="#C1432F" transform="rotate(-8 80 90)"/>
+          <path d="M80 66 Q73 90 80 114" stroke="#FBFAF7" stroke-width="3" fill="none" transform="rotate(-8 80 90)"/>
+        </svg>
+      </div>
+      <h3>Construction notes</h3>
+      <ul>
+        <li><strong>Background:</strong> rust (<code>#C1432F</code>) — the low end of the rating ramp, chosen for boldness/contrast rather than rating meaning here</li>
+        <li><strong>Mug:</strong> flat off-white (<code>#FBFAF7</code>) silhouette, rounded base, with a handle — distinct from the to-go cup shape used nowhere else, so the logo reads as its own mark</li>
+        <li><strong>Bean cutout:</strong> a coffee bean shape carved out of the mug body in negative space (rust showing through), tying the logo directly to the map bean markers — see <a href="#beans">Bean &amp; dial system</a></li>
+        <li><strong>Corner radius:</strong> rounded-square canvas (~21% radius) matching standard iOS app icon proportions — export the master at 1024×1024px and let the OS apply its own mask</li>
+      </ul>
+      <div class="status-note">
+        <strong>Asset:</strong> the source SVG ships alongside this spec as <code>coffee-grindr-logo.svg</code> — scale it to any resolution without quality loss for app icon exports.
+      </div>
+    </section>
+
+    <section id="beans">
+      <h3 style="margin-top:0;">Bean &amp; dial system</h3>
+      <h4>Map beans</h4>
+      <ul>
+        <li><strong>Shape:</strong> every marker on the map is a coffee bean silhouette — an oval with a center crease — instead of a generic teardrop map pin. The visual pun for "you've <em>been</em> here."</li>
+        <li><strong>Rated bean:</strong> filled, colored by that cafe's average rating along the rust→amber→olive→moss ramp; shows the score inside the bean</li>
+        <li><strong>Wishlist bean:</strong> hollow, dashed outline, stone — no rating shown, since none exists yet</li>
+        <li><strong>Club indicator:</strong> when viewing the merged (multi-club) map, each bean carries a small badge indicating which club logged it</li>
+        <li><strong>"You are here" marker:</strong> a distinct marker (small dot with a soft ring, moss-colored) shows the user's live GPS position — visually different from any cafe bean so it's never mistaken for a rated location</li>
+      </ul>
+      <h4>Photo orbit (zoomed-in map only)</h4>
+      <ul>
+        <li>Below a zoom threshold: plain colored beans only, to avoid clutter</li>
+        <li>Above the threshold: up to <strong>3 photo thumbnails</strong> orbit the bean, prioritized by <strong>highest rating first</strong> (coffee and pastry photos mixed in one orbit, distinguished by a small type badge on each thumbnail)</li>
+        <li>Anything beyond 3 collapses into a "+N" badge; tapping any thumbnail opens that entry directly</li>
+      </ul>
+      <h4>Rating dial</h4>
+      <ul>
+        <li>Arc-shaped slider, 1–10, dragged along a curved track</li>
+        <li>Stroke color sweeps along the rust→amber→olive→moss gradient as the value increases</li>
+        <li>Score displayed as a plain number centered under the arc</li>
+      </ul>
+    </section>
+
+    <section id="design-system">
+      <h2>App-wide design system</h2>
+      <p>The rating ramp and wishlist stone are <strong>reserved for data</strong> — they should only ever appear on beans, dials, and rating badges, never as decoration elsewhere. General app chrome (backgrounds, cards, buttons, navigation) uses a quieter, separate set of tokens so the accent colors keep their meaning.</p>
+
+      <h3>Surfaces &amp; text</h3>
+      <table>
+        <tr><th>Token</th><th>Value</th><th>Use</th></tr>
+        <tr><td>Background</td><td><code>#FBFAF7</code></td><td>App background — warm off-white, not stark white</td></tr>
+        <tr><td>Card surface</td><td><code>#FFFFFF</code></td><td>Cards, sheets, the filter panel</td></tr>
+        <tr><td>Sunken surface</td><td><code>#F1EFE8</code></td><td>Stat tiles, input fields, chip backgrounds (inactive)</td></tr>
+        <tr><td>Border</td><td><code>#E3E0D6</code></td><td>Hairlines between cards/sections</td></tr>
+        <tr><td>Text — primary</td><td><code>#2C2C2A</code></td><td>Charcoal; headings, body text</td></tr>
+        <tr><td>Text — secondary</td><td><code>#6B6A63</code></td><td>Metadata, timestamps, muted labels</td></tr>
+      </table>
+
+      <h3>Buttons &amp; chips</h3>
+      <ul>
+        <li><strong>Primary button:</strong> charcoal fill, white text, fully rounded (pill shape) — e.g. "Save", "Open map"</li>
+        <li><strong>Secondary button:</strong> transparent fill, charcoal outline — e.g. "Settings"</li>
+        <li><strong>Chip — active</strong> (e.g. the selected club): charcoal fill, white text</li>
+        <li><strong>Chip — inactive:</strong> sunken-surface fill, charcoal text</li>
+        <li><strong>Floating action button</strong> (add coffee, on Map): charcoal circle, white plus icon, fixed bottom-right</li>
+      </ul>
+
+      <h3>Shape &amp; spacing</h3>
+      <ul>
+        <li>Cards and sheets: 16–24px corner radius</li>
+        <li>Chips, pills, and buttons: fully rounded (999px)</li>
+        <li>Consistent 8px spacing unit throughout (8 / 16 / 24px paddings and gaps)</li>
+      </ul>
+
+      <h3>Iconography</h3>
+      <p>A single line-icon set throughout (e.g. Tabler Icons), consistent stroke weight — no mixing of filled and outlined icon styles.</p>
+
+      <h3>Profile-specific styling</h3>
+      <ul>
+        <li><strong>Avatar fallback color:</strong> when a user hasn't uploaded a photo, their initials circle is colored by hashing their user ID against the rating-ramp hues (rust / amber / olive / moss) — gives each person in a club a distinct, stable color without it implying any rating</li>
+        <li><strong>Stat tiles:</strong> sunken-surface background, large number + small muted label underneath</li>
+        <li><strong>"Go-to order" pill:</strong> sunken-surface background, centered, small uppercase label above the value</li>
+        <li><strong>Club membership chips:</strong> same inactive-chip style as the Map selector, for visual consistency between the two places clubs appear</li>
+      </ul>
+    </section>
+
+    <section id="schema">
+      <h2>Data schema</h2>
+      <p>Cafes are global reference data — a location exists once regardless of who's rated it. Entries and wishlist items are scoped to exactly one Coffee Club.</p>
+<pre><code>-- Coffee Clubs: private groups of users
+clubs
+  id            uuid primary key
+  name          text not null
+  created_by    uuid references auth.users
+  invite_code   text unique          -- shareable join code/link
+  created_at    timestamptz default now()
+
+club_members
+  club_id       uuid references clubs
+  user_id       uuid references auth.users
+  role          text check (role in ('owner','member'))
+  joined_at     timestamptz default now()
+  primary key (club_id, user_id)
+
+-- Cafes: global, not club-scoped
+cafes
+  id            uuid primary key
+  name          text not null        -- editable; edits apply globally to this cafe
+  lat           double precision not null
+  lng           double precision not null
+  address       text
+  source        text check (source in ('search','manual'))
+  created_by    uuid references auth.users
+  created_at    timestamptz default now()
+
+-- Entries: coffee or pastry, always club-scoped
+entries
+  id            uuid primary key
+  cafe_id       uuid references cafes
+  user_id       uuid references auth.users
+  club_id       uuid references clubs
+  entry_type    text check (entry_type in ('coffee','pastry'))
+  item_name     text not null
+  rating        integer check (rating between 1 and 10)
+  comment       text
+  photo_url     text
+  logged_date   date default current_date   -- editable/backdatable
+  created_at    timestamptz default now()   -- fixed system timestamp
+
+-- Wishlist: cafes you want to try, club-scoped, no rating/date
+wishlist_items
+  id            uuid primary key
+  cafe_id       uuid references cafes
+  user_id       uuid references auth.users
+  club_id       uuid references clubs
+  note          text                 -- e.g. "recommended by Sam"
+  created_at    timestamptz default now()
+
+-- Profiles: personalization layer on top of auth.users
+profiles
+  id            uuid references auth.users, primary key
+  display_name  text not null
+  avatar_url    text                 -- null triggers initials-on-color fallback
+  home_city     text                 -- optional, sets map/jump-to-city default
+  bio           text                 -- optional, one short line
+  go_to_order   text                 -- optional, e.g. "oat cortado"
+  created_at    timestamptz default now()
+</code></pre>
+    </section>
+
+    <section id="rls">
+      <h2>Access rules (Row Level Security)</h2>
+      <p>The whole social model reduces to one rule, applied per table: <em>a user may read or write a row if they're a member of the club it belongs to.</em></p>
+<pre><code>-- club_members: a user can see other members of clubs they belong to
+select: exists (
+  select 1 from club_members m
+  where m.club_id = club_members.club_id
+    and m.user_id = auth.uid()
+)
+
+-- entries: readable by any member of the entry's club
+select: exists (
+  select 1 from club_members m
+  where m.club_id = entries.club_id
+    and m.user_id = auth.uid()
+)
+-- writable only by the entry's own author
+insert/update/delete: entries.user_id = auth.uid()
+  and exists (select 1 from club_members m
+              where m.club_id = entries.club_id and m.user_id = auth.uid())
+
+-- wishlist_items: same pattern as entries
+
+-- cafes: globally readable by any authenticated user
+select: auth.role() = 'authenticated'
+-- insert: any authenticated user (covers manual pin-drop)
+-- update (rename): open decision — see "Open decisions" below
+
+-- profiles: globally readable (needed for attribution on shared entries/pins)
+select: auth.role() = 'authenticated'
+-- writable only by the profile's own owner
+insert/update: profiles.id = auth.uid()
+</code></pre>
+    </section>
+
+    <section id="clubs">
+      <h2>Coffee Clubs</h2>
+      <ul>
+        <li>A user can belong to <strong>multiple clubs</strong> at once</li>
+        <li>Joining is via a <strong>shareable invite link or code</strong>; the club owner can regenerate it if it leaks</li>
+        <li>Cafes are global, but <strong>entries and wishlist items belong to exactly one club</strong>, chosen at the moment of logging</li>
+        <li>If a user is in only one club, the club selector is skipped entirely during logging — no added friction for the common case</li>
+        <li>If in multiple clubs, the entry flow shows a club selector defaulting to the most recently used club</li>
+      </ul>
+
+      <h3>Create or join — entry points</h3>
+      <p>Club creation is prominent, not buried in settings — two entry points, both leading to the same screen:</p>
+      <ul>
+        <li><strong>Map tab:</strong> the club-selector chip row ends with a <code>+</code> chip, opening create/join directly from the home screen</li>
+        <li><strong>Profile tab:</strong> a "Create a new club" button sits above the invite-code field, alongside the list of clubs the user already belongs to</li>
+      </ul>
+      <p>The screen itself offers two paths: <strong>create a new club</strong> (name it, get a shareable invite code) or <strong>join an existing one</strong> (enter an invite code).</p>
+    </section>
+
+    <section id="map">
+      <h2>Map</h2>
+      <ul>
+        <li><strong>On open:</strong> requests GPS permission and centers on the user's current location. If denied, falls back to the user's <code>home_city</code> from their profile if set; otherwise falls back to a fixed default location.</li>
+        <li><strong>Club selector:</strong> a prominent chip row at the top of the screen — <code>All clubs</code> (default, merged) plus one chip per club the user belongs to. Tapping a chip filters beans to that club instantly.</li>
+        <li><strong>Jump-to-city search:</strong> a separate search bar (distinct from cafe search) lets the user fly the map camera to any city, for browsing beans elsewhere</li>
+        <li><strong>Bean rendering:</strong> see <a href="#beans">Bean &amp; dial system</a> for color ramp, wishlist styling, and the photo orbit behavior</li>
+      </ul>
+      <div class="status-note">
+        <strong>Open decision:</strong> when the same cafe has entries from more than one club, how should the single bean's
+        color/photo-orbit be decided? See <a href="#decisions">Open decisions</a>.
+      </div>
+
+      <h3>Filters</h3>
+      <p>A filter sheet, opened from an icon beside the club selector. Filter state is <strong>shared between Map and Feed</strong> — set it once, both views respect it until cleared. Profile stats are always unfiltered (a stable personal total).</p>
+      <ul>
+        <li><strong>Rating range:</strong> a dual-handle slider along the rust→amber→olive→moss gradient; drag either handle to set any min–max range (e.g. 8–10, or 3–6)</li>
+        <li><strong>Time period:</strong> relative presets (This week / This month / Last month), a <strong>specific month picker</strong> (e.g. "March 2026", for browsing any past month directly), and a custom date range for anything in between</li>
+        <li><strong>Entry type:</strong> coffee / pastry / both</li>
+        <li>Filters combine with each other and with the active club selection (e.g. "moss-rated pastries from this month in Bristol Coffee Crew")</li>
+      </ul>
+    </section>
+
+    <section id="entry-flow">
+      <h2>Add entry flow</h2>
+      <ol class="flow-steps">
+        <li><strong>Locate the cafe.</strong> Search by name/address first; if not found, drop a bean manually on the map.</li>
+        <li><strong>Confirm/edit the cafe name.</strong> Always editable, even for search results — corrects bad map data or sets the name the group actually uses. Edits apply to the global cafe record, visible everywhere.</li>
+        <li><strong>Choose what to do with it.</strong> Two options: <em>Log a coffee now</em> (continues to the full entry flow below) or <em>Add to wishlist</em> (branches to the lighter-weight wishlist flow — see <a href="#wishlist">Wishlist</a>).</li>
+        <li><strong>Choose entry type.</strong> Coffee or pastry — each gets its own rating, photo, and comment.</li>
+        <li><strong>Take or upload a photo.</strong></li>
+        <li><strong>Name the item.</strong> Free text (e.g. "flat white", "almond croissant").</li>
+        <li><strong>Rate it.</strong> Arc dial, 1–10.</li>
+        <li><strong>Set the date.</strong> Defaults to today; editable/backdatable. (Wishlist items skip this step entirely — see Wishlist.)</li>
+        <li><strong>Add a comment.</strong></li>
+        <li><strong>Choose the club</strong> this entry is shared to — only shown if the user belongs to more than one club.</li>
+        <li><strong>Save.</strong> The cafe's bean updates on the map immediately, and the entry appears in the feed.</li>
+      </ol>
+    </section>
+
+    <section id="wishlist">
+      <h2>Wishlist</h2>
+      <ul>
+        <li>A wishlist item marks a cafe the user wants to try — no rating, no photo, no logged date</li>
+        <li>Just a note (e.g. "recommended by Sam") and which club it's shared to</li>
+        <li>Shown on the map as a hollow stone bean, and in the feed as a lightweight update ("Sam added [cafe] to the wishlist")</li>
+        <li>Visible to all members of that club, attributed to whoever added it</li>
+        <li>A wishlist bean's detail view offers a <strong>"log a coffee here"</strong> action that opens the standard add-entry flow against the same cafe — once an entry exists, the bean becomes a rated bean</li>
+      </ul>
+    </section>
+
+    <section id="feed">
+      <h2>Feed</h2>
+      <ul>
+        <li>Reverse-chronological list of activity across the user's clubs</li>
+        <li>Shares the same filter state as the Map tab — club, rating range, time period, entry type — set in either place, respected in both</li>
+        <li>Each rated-entry item shows: photo thumbnail, cafe name, item name, rating badge, truncated comment, author, club tag, relative timestamp</li>
+        <li>Wishlist additions appear too, but visually lighter — no rating badge</li>
+        <li>Tapping an item opens the full entry or cafe detail</li>
+        <li><strong>No push notifications in v1</strong> — in-app only. This is a clean future add-on, not a blocker for now.</li>
+      </ul>
+    </section>
+
+    <section id="home">
+      <h2>Profile</h2>
+      <h3 style="margin-top:0;">Personalization</h3>
+      <ul>
+        <li><strong>Display name</strong> — required; what shows on entries, feed items, and bean attribution</li>
+        <li><strong>Profile picture</strong> — upload a photo; if skipped, auto-generates initials on a colored background so attribution never looks broken</li>
+        <li><strong>Home city</strong> — optional; sets the map/jump-to-city default</li>
+        <li><strong>Bio</strong> — optional, one short line</li>
+        <li><strong>My go-to order</strong> — optional, the coffee-specific personal touch (e.g. "oat cortado")</li>
+      </ul>
+      <h3>Other content</h3>
+      <ul>
+        <li><strong>Personal stats:</strong> cafes logged, wishlist count — always the user's full unfiltered total, not affected by the Map/Feed filter state</li>
+        <li><strong>Recent entries:</strong> a quick view of the user's own logged coffees/pastries</li>
+        <li><strong>Club management:</strong> list of clubs the user belongs to, create/join via invite link or code, regenerate invite links (owners)</li>
+        <li><strong>Settings:</strong> account details (email/password) and app preferences live here rather than as a separate tab</li>
+      </ul>
+      <div class="status-note">
+        <strong>Assumption:</strong> club management and settings are folded into Profile rather than given their own tab,
+        to keep the tab bar to three items. Revisit if club switching needs to be more prominent.
+      </div>
+    </section>
+
+    <section id="screens">
+      <h2>Screen inventory</h2>
+      <table>
+        <tr><th>#</th><th>Screen</th><th>Tab</th><th>Purpose</th></tr>
+        <tr><td>1</td><td>Map <span style="color:#8a897f;">(default)</span></td><td>Map</td><td>Merged/filterable beans, GPS init, jump-to-city search, photo orbit, "+ add coffee"</td></tr>
+        <tr><td>2</td><td>Find cafe</td><td>Map</td><td>Search or manual bean-drop, editable name</td></tr>
+        <tr><td>3</td><td>Add entry — type &amp; photo</td><td>Map</td><td>Coffee/pastry choice, camera capture</td></tr>
+        <tr><td>4</td><td>Add entry — rate it</td><td>Map</td><td>Item name, date, arc dial, comment, club selector</td></tr>
+        <tr><td>5</td><td>Saved confirmation</td><td>Map</td><td>Toast + new/updated bean on map</td></tr>
+        <tr><td>6</td><td>Feed</td><td>Feed</td><td>Cross-club activity list</td></tr>
+        <tr><td>7</td><td>Cafe detail</td><td>Map / Feed</td><td>All entries at a cafe, grouped by club; wishlist "log a coffee here" action</td></tr>
+        <tr><td>8</td><td>Profile</td><td>Profile</td><td>Personal stats, recent entries</td></tr>
+        <tr><td>9</td><td>Club management</td><td>Profile</td><td>Create/join a club, invite link, member list</td></tr>
+        <tr><td>10</td><td>Settings</td><td>Profile</td><td>Account, misc preferences</td></tr>
+      </table>
+    </section>
+
+    <section id="decisions">
+      <h2>Open decisions</h2>
+      <ul class="decisions-list">
+        <li><span class="tag">stack</span>PWA vs. native app — affects camera/GPS integration approach, not the schema or screen logic.</li>
+        <li><span class="tag">map</span>Multi-club bean aggregation — when the same cafe has entries from more than one club, what determines the single bean's displayed color and photo orbit? (e.g. highest-context club, most recent club, or a blended average.)</li>
+        <li><span class="tag">data</span>Cafe rename permissions — currently any authenticated user can rename a cafe (edits apply globally). Worth deciding if this should be restricted to the cafe's original creator or club owners, to prevent accidental/malicious edits.</li>
+        <li><span class="tag">future</span>Push notifications — explicitly deferred from v1; revisit once the core loop is validated.</li>
+      </ul>
+    </section>
+
+    <footer>
+      Coffee Grindr build spec · v1 · generated from product design conversation · edit any section independently — each is self-contained enough to hand to a model or engineer on its own.
+    </footer>
+
+  </main>
+</div>
+
+</body>
+</html>
