@@ -4,8 +4,10 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { Chip } from "@/components/chip";
+import { RatingTypeFilter } from "@/components/rating-type-filter";
 import { ratingColor } from "@/lib/rating-color";
 import type { CafeBean, ClubOption, MapFilters } from "./types";
 
@@ -201,43 +203,12 @@ export function MapView({
         </form>
 
         {filtersOpen && (
-          <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Rating range</p>
-            <div className="mt-2 flex items-center gap-3">
-              <input
-                type="range"
-                min={1}
-                max={10}
-                value={filters.minRating}
-                onChange={(e) =>
-                  updateFilters({ minRating: Math.min(Number(e.target.value), filters.maxRating) })
-                }
-                className="w-full"
-              />
-              <input
-                type="range"
-                min={1}
-                max={10}
-                value={filters.maxRating}
-                onChange={(e) =>
-                  updateFilters({ maxRating: Math.max(Number(e.target.value), filters.minRating) })
-                }
-                className="w-full"
-              />
-            </div>
-            <p className="mt-1 text-xs text-muted">
-              {filters.minRating} – {filters.maxRating}
-            </p>
-
-            <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Type</p>
-            <div className="mt-2 flex gap-2">
-              {(["all", "coffee", "pastry"] as const).map((t) => (
-                <Chip key={t} active={filters.type === t} onClick={() => updateFilters({ type: t })}>
-                  {t === "all" ? "Both" : t}
-                </Chip>
-              ))}
-            </div>
-          </div>
+          <RatingTypeFilter
+            minRating={filters.minRating}
+            maxRating={filters.maxRating}
+            type={filters.type}
+            onChange={updateFilters}
+          />
         )}
       </div>
 
@@ -255,7 +226,12 @@ export function MapView({
           <Marker key={bean.cafeId} position={[bean.lat, bean.lng]} icon={beanIcon(bean)}>
             <Popup>
               <div className="min-w-[200px]">
-                <p className="font-semibold">{bean.name}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold">{bean.name}</p>
+                  <Link href={`/cafes/${bean.cafeId}`} className="text-xs text-rust underline">
+                    View
+                  </Link>
+                </div>
                 {bean.entries.length === 0 && bean.wishlist.length > 0 && (
                   <p className="mt-1 text-xs text-muted">On the wishlist</p>
                 )}
@@ -296,19 +272,5 @@ export function MapView({
         +
       </Link>
     </div>
-  );
-}
-
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full px-3 py-1.5 text-xs font-medium shadow-sm transition-colors ${
-        active ? "bg-foreground text-background" : "bg-surface-sunken text-foreground"
-      }`}
-    >
-      {children}
-    </button>
   );
 }

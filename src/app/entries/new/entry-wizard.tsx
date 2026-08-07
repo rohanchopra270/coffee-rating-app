@@ -31,9 +31,19 @@ function todayISO() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function EntryWizard({ clubs, defaultClubId }: { clubs: ClubOption[]; defaultClubId: string | null }) {
+type InitialCafe = { id: string; name: string; lat: number; lng: number; address: string | null };
+
+export function EntryWizard({
+  clubs,
+  defaultClubId,
+  initialCafe,
+}: {
+  clubs: ClubOption[];
+  defaultClubId: string | null;
+  initialCafe?: InitialCafe | null;
+}) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>("find");
+  const [step, setStep] = useState<Step>(initialCafe ? "confirm" : "find");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -45,8 +55,19 @@ export function EntryWizard({ clubs, defaultClubId }: { clubs: ClubOption[]; def
   const [showPinPicker, setShowPinPicker] = useState(false);
 
   // confirm
-  const [candidate, setCandidate] = useState<Candidate | null>(null);
-  const [cafeName, setCafeName] = useState("");
+  const [candidate, setCandidate] = useState<Candidate | null>(
+    initialCafe
+      ? {
+          source: "existing",
+          id: initialCafe.id,
+          name: initialCafe.name,
+          lat: initialCafe.lat,
+          lng: initialCafe.lng,
+          address: initialCafe.address,
+        }
+      : null,
+  );
+  const [cafeName, setCafeName] = useState(initialCafe?.name ?? "");
   const [cafe, setCafe] = useState<{ id: string; name: string } | null>(null);
 
   // type-photo
