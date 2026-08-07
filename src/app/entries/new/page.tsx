@@ -15,7 +15,7 @@ export default async function NewEntryPage() {
     .eq("user_id", user!.id)
     .order("joined_at", { ascending: true });
 
-  const clubs = ((membershipRows ?? []) as unknown as { clubs: ClubOption | null }[])
+  const clubs = (membershipRows ?? [])
     .map((m) => m.clubs)
     .filter((c): c is ClubOption => c !== null);
 

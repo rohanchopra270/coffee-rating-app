@@ -44,6 +44,34 @@ RLS follows the spec's core rule: a user may read or write a row if they're a me
 it belongs to. A few write policies (on `clubs` and `club_members`) aren't spelled out in the
 spec's `#rls` section — see the comments in the migration for what was inferred and why.
 
+The membership check goes through the `is_club_member()` / `is_club_owner()` `SECURITY DEFINER`
+helpers rather than an inline subquery. The spec's `#rls` pseudo-code is correct as prose but
+cannot be implemented literally: a policy on `club_members` that itself selects from
+`club_members` recurses forever (Postgres `42P17`), which took down every page in the app. See
+`20260807200000_fix_rls_infinite_recursion.sql`.
+
+### Verifying RLS
+
+`supabase/tests/rls.sql` seeds two users in two clubs and asserts the isolation boundary —
+cross-club reads blocked, cross-club writes blocked, author forgery blocked, invite-code joining
+and owner-only code rotation working — then deletes everything it created. Run it after any
+change to policies or the club RPCs. This suite is the only thing that checks the privacy model:
+a policy that silently over-shares still compiles, lints, and builds clean.
+
+### Types
+
+`src/lib/database.types.ts` is generated from the live schema and the Supabase clients are
+parameterised with it, so query shapes are checked at compile time. Regenerate after any
+migration:
+
+```bash
+npx supabase gen types typescript --project-id ktfmvtkrbozjnlwjqufv > src/lib/database.types.ts
+```
+
+Avoid `as unknown as` on query results — it silences exactly the errors these types exist to
+catch. (A hand-written cast was hiding an invalid `profiles` embed on the clubs page: PostgREST
+can't join `club_members` to `profiles`, because `user_id` references `auth.users`.)
+
 ## Deploying
 
 Push to GitHub and connect the repo to Vercel; see the build guide's

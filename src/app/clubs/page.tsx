@@ -6,17 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createClub, joinClub, regenerateInviteCode } from "./actions";
 import { CopyButton } from "./copy-button";
 
-type MembershipRow = {
-  role: string;
-  clubs: { id: string; name: string; invite_code: string | null; created_at: string } | null;
-};
-
-type MemberRow = {
-  club_id: string;
-  role: string;
-  profiles: { display_name: string } | null;
-};
-
 export default async function ClubsPage({
   searchParams,
 }: {
@@ -40,23 +29,28 @@ export default async function ClubsPage({
     .eq("user_id", user!.id)
     .order("joined_at", { ascending: true });
 
-  const memberships = (membershipRows ?? []) as unknown as MembershipRow[];
-  const clubs = memberships
+  const clubs = (membershipRows ?? [])
     .filter((m) => m.clubs !== null)
-    .map((m) => ({ ...m.clubs!, role: m.role }));
+    .map((m) => ({ ...m.clubs, role: m.role }));
 
   const clubIds = clubs.map((c) => c.id);
   const { data: memberRows } = clubIds.length
-    ? await supabase
-        .from("club_members")
-        .select("club_id, role, profiles(display_name)")
-        .in("club_id", clubIds)
+    ? await supabase.from("club_members").select("club_id, role, user_id").in("club_id", clubIds)
     : { data: [] };
 
+  // club_members.user_id references auth.users, not public.profiles, so there
+  // is no FK for PostgREST to embed across — display names have to be a
+  // second lookup keyed by user_id.
+  const memberUserIds = Array.from(new Set((memberRows ?? []).map((m) => m.user_id)));
+  const { data: memberProfiles } = memberUserIds.length
+    ? await supabase.from("profiles").select("id, display_name").in("id", memberUserIds)
+    : { data: [] };
+  const nameByUserId = new Map((memberProfiles ?? []).map((p) => [p.id, p.display_name]));
+
   const membersByClub = new Map<string, { display_name: string; role: string }[]>();
-  for (const row of (memberRows ?? []) as unknown as MemberRow[]) {
+  for (const row of memberRows ?? []) {
     const list = membersByClub.get(row.club_id) ?? [];
-    list.push({ display_name: row.profiles?.display_name ?? "Unknown", role: row.role });
+    list.push({ display_name: nameByUserId.get(row.user_id) ?? "Unknown", role: row.role });
     membersByClub.set(row.club_id, list);
   }
 

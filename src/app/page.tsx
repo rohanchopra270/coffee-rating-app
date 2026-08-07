@@ -4,27 +4,6 @@ import { signOut } from "./actions";
 import { MapView } from "./map/map-view-loader";
 import type { CafeBean, ClubOption, EntrySummary, WishlistSummary } from "./map/types";
 
-type EntryRow = {
-  id: string;
-  club_id: string;
-  entry_type: "coffee" | "pastry";
-  item_name: string;
-  rating: number;
-  comment: string | null;
-  photo_url: string | null;
-  logged_date: string;
-  user_id: string;
-  cafes: { id: string; name: string; lat: number; lng: number } | null;
-};
-
-type WishlistRow = {
-  id: string;
-  club_id: string;
-  note: string | null;
-  user_id: string;
-  cafes: { id: string; name: string; lat: number; lng: number } | null;
-};
-
 export default async function MapPage({
   searchParams,
 }: {
@@ -54,7 +33,7 @@ export default async function MapPage({
     .eq("user_id", user!.id)
     .order("joined_at", { ascending: true });
 
-  const clubs: ClubOption[] = ((membershipRows ?? []) as unknown as { clubs: ClubOption | null }[])
+  const clubs: ClubOption[] = (membershipRows ?? [])
     .map((m) => m.clubs)
     .filter((c): c is ClubOption => c !== null);
 
@@ -75,21 +54,20 @@ export default async function MapPage({
   if (club !== "all") wishlistQuery = wishlistQuery.eq("club_id", club);
   const { data: wishlistRows } = await wishlistQuery;
 
-  const entries = (entryRows ?? []) as unknown as EntryRow[];
-  const wishlistItems = (wishlistRows ?? []) as unknown as WishlistRow[];
+  const entries = entryRows ?? [];
+  const wishlistItems = wishlistRows ?? [];
 
   const authorIds = Array.from(
-    new Set([...entries.map((e) => e.user_id), ...wishlistItems.map((w) => w.user_id)]),
+    new Set(
+      [...entries.map((e) => e.user_id), ...wishlistItems.map((w) => w.user_id)].filter(
+        (id): id is string => id !== null,
+      ),
+    ),
   );
   const { data: authorRows } = authorIds.length
     ? await supabase.from("profiles").select("id, display_name").in("id", authorIds)
     : { data: [] };
-  const authorNames = new Map(
-    ((authorRows ?? []) as { id: string; display_name: string }[]).map((p) => [
-      p.id,
-      p.display_name,
-    ]),
-  );
+  const authorNames = new Map((authorRows ?? []).map((p) => [p.id, p.display_name]));
 
   const beans = new Map<string, CafeBean>();
 
@@ -112,33 +90,34 @@ export default async function MapPage({
       .map((s) => [s.path as string, s.signedUrl]),
   );
 
+  // cafe_id/club_id/rating/entry_type are all nullable at the DB level, so a
+  // row missing any of them can't be placed on the map — skip rather than
+  // render a bean with a bogus rating.
   for (const row of entries) {
-    if (!row.cafes) continue;
+    if (!row.cafes || row.club_id === null || row.rating === null) continue;
     const bean = getBean(row.cafes);
-    const entry: EntrySummary = {
+    bean.entries.push({
       id: row.id,
       clubId: row.club_id,
-      entryType: row.entry_type,
+      entryType: row.entry_type === "pastry" ? "pastry" : "coffee",
       itemName: row.item_name,
       rating: row.rating,
       comment: row.comment,
       photoUrl: row.photo_url ? (photoUrlByPath.get(row.photo_url) ?? null) : null,
       loggedDate: row.logged_date,
-      authorName: authorNames.get(row.user_id) ?? "Unknown",
-    };
-    bean.entries.push(entry);
+      authorName: (row.user_id && authorNames.get(row.user_id)) || "Unknown",
+    } satisfies EntrySummary);
   }
 
   for (const row of wishlistItems) {
-    if (!row.cafes) continue;
+    if (!row.cafes || row.club_id === null) continue;
     const bean = getBean(row.cafes);
-    const item: WishlistSummary = {
+    bean.wishlist.push({
       id: row.id,
       clubId: row.club_id,
       note: row.note,
-      authorName: authorNames.get(row.user_id) ?? "Unknown",
-    };
-    bean.wishlist.push(item);
+      authorName: (row.user_id && authorNames.get(row.user_id)) || "Unknown",
+    } satisfies WishlistSummary);
   }
 
   for (const bean of beans.values()) {
