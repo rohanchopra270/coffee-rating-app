@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
@@ -19,13 +20,18 @@ export default async function Home() {
         <p className="mt-2 text-sm text-muted">
           {profile ? `Signed in as ${profile.display_name}.` : "Foundation is running."}
         </p>
-        <p className="mt-1 text-sm text-muted">Screens haven&apos;t been built yet.</p>
+        <p className="mt-1 text-sm text-muted">Map, Feed, and Wishlist haven&apos;t been built yet.</p>
         {user && (
-          <form action={signOut} className="mt-6">
-            <Button type="submit" variant="secondary">
-              Sign out
-            </Button>
-          </form>
+          <div className="mt-6 flex flex-col items-center gap-3">
+            <Link href="/clubs">
+              <Button type="button">Coffee Clubs</Button>
+            </Link>
+            <form action={signOut}>
+              <Button type="submit" variant="secondary">
+                Sign out
+              </Button>
+            </form>
+          </div>
         )}
       </div>
     </main>
