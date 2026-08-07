@@ -33,6 +33,7 @@ export default async function MapPage({
     minRating?: string;
     maxRating?: string;
     type?: string;
+    saved?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -40,6 +41,7 @@ export default async function MapPage({
   const minRating = Number(params.minRating ?? 1);
   const maxRating = Number(params.maxRating ?? 10);
   const type = (params.type ?? "all") as "all" | "coffee" | "pastry";
+  const justSaved = params.saved === "1";
 
   const supabase = await createClient();
   const {
@@ -100,6 +102,16 @@ export default async function MapPage({
     return bean;
   };
 
+  const photoPaths = entries.map((e) => e.photo_url).filter((p): p is string => p !== null);
+  const { data: signedUrls } = photoPaths.length
+    ? await supabase.storage.from("entry-photos").createSignedUrls(photoPaths, 3600)
+    : { data: [] };
+  const photoUrlByPath = new Map(
+    ((signedUrls ?? []) as { path: string | null; signedUrl: string }[])
+      .filter((s) => s.path !== null)
+      .map((s) => [s.path as string, s.signedUrl]),
+  );
+
   for (const row of entries) {
     if (!row.cafes) continue;
     const bean = getBean(row.cafes);
@@ -110,7 +122,7 @@ export default async function MapPage({
       itemName: row.item_name,
       rating: row.rating,
       comment: row.comment,
-      photoUrl: row.photo_url,
+      photoUrl: row.photo_url ? (photoUrlByPath.get(row.photo_url) ?? null) : null,
       loggedDate: row.logged_date,
       authorName: authorNames.get(row.user_id) ?? "Unknown",
     };
@@ -163,6 +175,7 @@ export default async function MapPage({
         clubs={clubs}
         homeCity={profile?.home_city ?? null}
         filters={{ club, minRating, maxRating, type }}
+        justSaved={justSaved}
       />
     </div>
   );

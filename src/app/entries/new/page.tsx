@@ -1,18 +1,37 @@
-import Link from "next/link";
-import { Card } from "@/components/ui/card";
+import { createClient } from "@/lib/supabase/server";
+import { EntryWizard } from "./entry-wizard";
 
-export default function NewEntryPage() {
+type ClubOption = { id: string; name: string };
+
+export default async function NewEntryPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { data: membershipRows } = await supabase
+    .from("club_members")
+    .select("clubs(id, name)")
+    .eq("user_id", user!.id)
+    .order("joined_at", { ascending: true });
+
+  const clubs = ((membershipRows ?? []) as unknown as { clubs: ClubOption | null }[])
+    .map((m) => m.clubs)
+    .filter((c): c is ClubOption => c !== null);
+
+  const { data: lastEntry } = await supabase
+    .from("entries")
+    .select("club_id")
+    .eq("user_id", user!.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const defaultClubId = lastEntry?.club_id ?? clubs[0]?.id ?? null;
+
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
-      <Card className="w-full max-w-sm text-center">
-        <h1 className="text-xl font-semibold text-foreground">Coming soon</h1>
-        <p className="mt-2 text-sm text-muted">
-          The add-entry flow (find cafe, photo, rate, wishlist) hasn&apos;t been built yet.
-        </p>
-        <Link href="/" className="mt-4 inline-block text-sm text-foreground underline underline-offset-2">
-          Back to map
-        </Link>
-      </Card>
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col p-4">
+      <EntryWizard clubs={clubs} defaultClubId={defaultClubId} />
     </main>
   );
 }

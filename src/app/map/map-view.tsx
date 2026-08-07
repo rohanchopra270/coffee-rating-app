@@ -82,11 +82,13 @@ export function MapView({
   clubs,
   homeCity,
   filters,
+  justSaved,
 }: {
   beans: CafeBean[];
   clubs: ClubOption[];
   homeCity: string | null;
   filters: MapFilters;
+  justSaved: boolean;
 }) {
   const router = useRouter();
   const [here, setHere] = useState<[number, number] | null>(null);
@@ -94,7 +96,14 @@ export function MapView({
   const [citySearch, setCitySearch] = useState("");
   const [flyTarget, setFlyTarget] = useState<[number, number] | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [showSavedToast, setShowSavedToast] = useState(justSaved);
   const initialized = useRef(false);
+
+  useEffect(() => {
+    if (!justSaved) return;
+    const timer = setTimeout(() => setShowSavedToast(false), 4000);
+    return () => clearTimeout(timer);
+  }, [justSaved]);
 
   useEffect(() => {
     if (initialized.current) return;
@@ -149,6 +158,14 @@ export function MapView({
 
   return (
     <div className="relative flex-1">
+      {showSavedToast && (
+        <div className="absolute inset-x-0 top-3 z-[1100] flex justify-center">
+          <div className="rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background shadow-lg">
+            Saved to the map
+          </div>
+        </div>
+      )}
+
       <div className="absolute inset-x-0 top-0 z-[1000] flex flex-col gap-2 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <Chip active={filters.club === "all"} onClick={() => updateFilters({ club: "all" })}>
@@ -244,9 +261,19 @@ export function MapView({
                 )}
                 <ul className="mt-2 flex flex-col gap-1.5">
                   {bean.entries.map((e) => (
-                    <li key={e.id} className="text-sm">
-                      <span className="font-medium">{e.rating}</span> · {e.itemName}
-                      <span className="text-xs text-muted"> — {e.authorName}</span>
+                    <li key={e.id} className="flex items-center gap-2 text-sm">
+                      {e.photoUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={e.photoUrl}
+                          alt={e.itemName}
+                          className="h-8 w-8 flex-shrink-0 rounded-md object-cover"
+                        />
+                      )}
+                      <span>
+                        <span className="font-medium">{e.rating}</span> · {e.itemName}
+                        <span className="text-xs text-muted"> — {e.authorName}</span>
+                      </span>
                     </li>
                   ))}
                   {bean.wishlist.map((w) => (
