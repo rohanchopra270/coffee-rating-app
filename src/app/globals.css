@@ -1,26 +1,43 @@
 @import "tailwindcss";
 
+/* Design tokens — spec docs/coffee-grindr-spec.html #design-system.
+   The rating ramp (rust/amber/olive/moss) is reserved for data (beans,
+   dials, rating badges) and should not be used as general chrome. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbfaf7;
+  --foreground: #2c2c2a;
+  --surface: #ffffff;
+  --surface-sunken: #f1efe8;
+  --border-color: #e3e0d6;
+  --muted: #6b6a63;
+
+  --rust: #c1432f;
+  --amber: #c77a2a;
+  --olive: #a8952c;
+  --moss: #5e8a3e;
+  --stone: #b4b2a9;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-border: var(--border-color);
+  --color-muted: var(--muted);
+
+  --color-rust: var(--rust);
+  --color-amber: var(--amber);
+  --color-olive: var(--olive);
+  --color-moss: var(--moss);
+  --color-stone: var(--stone);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
