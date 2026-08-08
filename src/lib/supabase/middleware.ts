@@ -4,6 +4,12 @@ import type { Database } from "@/lib/database.types";
 
 const PUBLIC_PATHS = ["/login", "/signup"];
 
+// The component harness renders client components with fixture data and
+// touches no user data. It 404s in production (see the route itself); this
+// keeps it reachable without a session when running tests locally.
+const isHarnessPath = (pathname: string) =>
+  process.env.NODE_ENV !== "production" && pathname.startsWith("/dev-harness");
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -44,7 +50,7 @@ export async function updateSession(request: NextRequest) {
   };
 
   // /auth/confirm handles its own redirect after verifying the email link.
-  if (pathname === "/auth/confirm") {
+  if (pathname === "/auth/confirm" || isHarnessPath(pathname)) {
     return supabaseResponse;
   }
 

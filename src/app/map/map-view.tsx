@@ -36,7 +36,9 @@ function beanIcon(bean: CafeBean) {
       </svg>
       ${
         label
-          ? `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#FBFAF7;">${label}</span>`
+          ? // pointer-events:none so the score overlay doesn't swallow taps
+            // meant for the bean underneath it.
+            `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#FBFAF7;pointer-events:none;">${label}</span>`
           : ""
       }
     </div>

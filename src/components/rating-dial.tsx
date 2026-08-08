@@ -1,41 +1,35 @@
 "use client";
 
 import { useCallback, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  MAX_VALUE,
+  MIN_VALUE,
+  START_ANGLE,
+  SWEEP,
+  angleForValue,
+  polarToCartesian,
+  valueForPoint,
+} from "@/lib/dial-geometry";
 import { ratingColor } from "@/lib/rating-color";
 
 // Arc-shaped 1-10 slider, spec #beans "Rating dial": dragged along a curved
 // track, stroke color sweeps along the rating ramp as the value increases,
-// score shown as a plain number under the arc. 270° sweep with a gap at the
-// bottom, values increasing clockwise from lower-left (1) to lower-right (10).
-const START_ANGLE = 135;
-const SWEEP = 270;
+// score shown as a plain number under the arc. The angle maths lives in
+// lib/dial-geometry.ts so it can be unit-tested without a DOM.
 const SIZE = 220;
 const CENTER = SIZE / 2;
 const RADIUS = 90;
 const STROKE = 14;
 
-function polarToCartesian(deg: number) {
-  const rad = (deg * Math.PI) / 180;
-  return { x: CENTER + RADIUS * Math.cos(rad), y: CENTER + RADIUS * Math.sin(rad) };
+function point(deg: number) {
+  return polarToCartesian(deg, CENTER, RADIUS);
 }
 
 function describeArc(startDeg: number, endDeg: number) {
-  const start = polarToCartesian(startDeg);
-  const end = polarToCartesian(endDeg);
+  const start = point(startDeg);
+  const end = point(endDeg);
   const largeArc = endDeg - startDeg <= 180 ? 0 : 1;
   return `M ${start.x} ${start.y} A ${RADIUS} ${RADIUS} 0 ${largeArc} 1 ${end.x} ${end.y}`;
-}
-
-function angleForValue(v: number) {
-  return START_ANGLE + ((v - 1) / 9) * SWEEP;
-}
-
-function valueForAngle(deg: number) {
-  let a = deg;
-  while (a < START_ANGLE) a += 360;
-  while (a > START_ANGLE + 360) a -= 360;
-  const clamped = Math.min(Math.max(a, START_ANGLE), START_ANGLE + SWEEP);
-  return Math.round(1 + ((clamped - START_ANGLE) / SWEEP) * 9);
 }
 
 export function RatingDial({ value, onChange }: { value: number; onChange: (v: number) => void }) {
@@ -46,11 +40,7 @@ export function RatingDial({ value, onChange }: { value: number; onChange: (v: n
     (clientX: number, clientY: number) => {
       const svg = svgRef.current;
       if (!svg) return;
-      const rect = svg.getBoundingClientRect();
-      const x = (clientX - rect.left) * (SIZE / rect.width) - CENTER;
-      const y = (clientY - rect.top) * (SIZE / rect.height) - CENTER;
-      const deg = (Math.atan2(y, x) * 180) / Math.PI;
-      onChange(valueForAngle(deg < 0 ? deg + 360 : deg));
+      onChange(valueForPoint(clientX, clientY, svg.getBoundingClientRect(), SIZE));
     },
     [onChange],
   );
@@ -71,21 +61,21 @@ export function RatingDial({ value, onChange }: { value: number; onChange: (v: n
   const handleKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowRight" || e.key === "ArrowUp") {
       e.preventDefault();
-      onChange(Math.min(10, value + 1));
+      onChange(Math.min(MAX_VALUE, value + 1));
     } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
       e.preventDefault();
-      onChange(Math.max(1, value - 1));
+      onChange(Math.max(MIN_VALUE, value - 1));
     } else if (e.key === "Home") {
       e.preventDefault();
-      onChange(1);
+      onChange(MIN_VALUE);
     } else if (e.key === "End") {
       e.preventDefault();
-      onChange(10);
+      onChange(MAX_VALUE);
     }
   };
 
   const color = ratingColor(value);
-  const handlePos = polarToCartesian(angleForValue(value));
+  const handlePos = point(angleForValue(value));
 
   return (
     <div className="flex flex-col items-center gap-2">

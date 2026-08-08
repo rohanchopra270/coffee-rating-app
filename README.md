@@ -50,6 +50,32 @@ cannot be implemented literally: a policy on `club_members` that itself selects 
 `club_members` recurses forever (Postgres `42P17`), which took down every page in the app. See
 `20260807200000_fix_rls_infinite_recursion.sql`.
 
+## Tests
+
+Three layers, each covering something the others structurally cannot:
+
+```bash
+npm test          # vitest — pure logic (rating ramp, dial geometry, avatars, timestamps)
+npm run test:e2e  # playwright — the app in real Chromium
+```
+
+`npm run test:e2e` boots the dev server itself, so no separate step is needed. Two environment
+gotchas are baked into `playwright.config.ts` and worth knowing before you change it:
+
+- The base URL must be **`localhost`**, not `127.0.0.1`. Next's dev server treats them as
+  different origins and answers `403` to asset requests carrying an unexpected `Origin`. That
+  fails silently — the HTML renders, some JS chunks don't, and hydration never completes.
+- Where Chromium is preinstalled (some sandboxes), the config points at that binary instead of
+  downloading a second copy that may not match the installed `@playwright/test`.
+
+Browser tests drive components through `/dev-harness`, a fixture-only route that renders the real
+client components with no backend. It is double-gated out of production: the middleware refuses it
+and the page itself calls `notFound()`. Note that App Router excludes folders whose names start
+with `_` from routing entirely, so it can't be named `__harness`.
+
+What this does **not** cover: authenticated pages end to end. Those need a live Supabase, so query
+correctness is covered by the RLS suite below instead of through the browser.
+
 ### Verifying RLS
 
 `supabase/tests/rls.sql` seeds two users in two clubs and asserts the isolation boundary —
