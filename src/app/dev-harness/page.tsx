@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { EntryFeedItem, WishlistFeedItem } from "../feed/feed-item";
-import { AvatarHarness, ChipHarness, DialHarness, FilterHarness } from "./harness-client";
+import { AvatarHarness, ChipHarness, DialHarness, FilterHarness, PeriodHarness } from "./harness-client";
 import { MapHarness } from "./map-harness";
 
 // Test-only route: mounts the real client components in isolation so the
@@ -51,6 +51,7 @@ export default function HarnessPage() {
       <DialHarness />
       <ChipHarness />
       <FilterHarness />
+      <PeriodHarness />
       <AvatarHarness />
       <section data-testid="feed-section">
         <h2>Feed items</h2>

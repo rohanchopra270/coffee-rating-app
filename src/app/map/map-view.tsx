@@ -7,7 +7,9 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { Chip } from "@/components/chip";
+import { PeriodPicker } from "@/components/period-picker";
 import { RatingTypeFilter } from "@/components/rating-type-filter";
+import { periodToParams } from "@/lib/period-filter";
 import { ratingColor } from "@/lib/rating-color";
 import type { CafeBean, ClubOption, MapFilters } from "./types";
 
@@ -144,11 +146,14 @@ export function MapView({
 
   const updateFilters = (next: Partial<MapFilters>) => {
     const merged = { ...filters, ...next };
+    const { period, periodValue } = periodToParams(merged.period);
     const qs = new URLSearchParams({
       club: merged.club,
       minRating: String(merged.minRating),
       maxRating: String(merged.maxRating),
       type: merged.type,
+      period,
+      ...(periodValue ? { periodValue } : {}),
     });
     router.push(`/?${qs.toString()}`);
   };
@@ -205,12 +210,15 @@ export function MapView({
         </form>
 
         {filtersOpen && (
-          <RatingTypeFilter
-            minRating={filters.minRating}
-            maxRating={filters.maxRating}
-            type={filters.type}
-            onChange={updateFilters}
-          />
+          <>
+            <RatingTypeFilter
+              minRating={filters.minRating}
+              maxRating={filters.maxRating}
+              type={filters.type}
+              onChange={updateFilters}
+            />
+            <PeriodPicker value={filters.period} onChange={(period) => updateFilters({ period })} />
+          </>
         )}
       </div>
 

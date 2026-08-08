@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { Chip } from "@/components/chip";
+import { PeriodPicker } from "@/components/period-picker";
 import { RatingDial } from "@/components/rating-dial";
 import { RatingTypeFilter, type EntryTypeFilter } from "@/components/rating-type-filter";
+import { periodLabel, type PeriodFilter } from "@/lib/period-filter";
 
 export function DialHarness() {
   const [value, setValue] = useState(5);
@@ -48,6 +50,17 @@ export function FilterHarness() {
         onChange={(next) => setState((s) => ({ ...s, ...next }))}
       />
       <output data-testid="filter-state">{`${state.minRating}-${state.maxRating}-${state.type}`}</output>
+    </section>
+  );
+}
+
+export function PeriodHarness() {
+  const [period, setPeriod] = useState<PeriodFilter>({ kind: "all" });
+  return (
+    <section data-testid="period-section">
+      <h2>PeriodPicker</h2>
+      <PeriodPicker value={period} onChange={setPeriod} />
+      <output data-testid="period-label">{periodLabel(period)}</output>
     </section>
   );
 }

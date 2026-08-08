@@ -53,4 +53,28 @@ test.describe("component harness", () => {
     const link = page.getByTestId("feed-section").getByRole("link").first();
     await expect(link).toHaveAttribute("href", "/cafes/cafe-high");
   });
+
+  test("period picker: presets, specific month, and custom range", async ({ page }) => {
+    const section = page.getByTestId("period-section");
+    const label = page.getByTestId("period-label");
+    await expect(label).toHaveText("All time");
+
+    await section.getByRole("button", { name: "This week" }).click();
+    await expect(label).toHaveText("This week");
+
+    await section.getByRole("button", { name: "Last month" }).click();
+    await expect(label).toHaveText("Last month");
+
+    await section.getByLabel("Specific month").fill("2026-03");
+    await expect(label).toHaveText("March 2026");
+
+    await section.getByLabel("From date").fill("2026-01-01");
+    await section.getByLabel("To date").fill("2026-01-15");
+    await expect(label).toHaveText("2026-01-01 – 2026-01-15");
+
+    // Switching back to a preset after a custom range must fully replace it,
+    // not merge with the leftover from/to.
+    await section.getByRole("button", { name: "All time" }).click();
+    await expect(label).toHaveText("All time");
+  });
 });

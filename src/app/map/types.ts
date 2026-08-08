@@ -1,3 +1,5 @@
+import type { PeriodFilter } from "@/lib/period-filter";
+
 export type EntrySummary = {
   id: string;
   clubId: string;
@@ -34,4 +36,5 @@ export type MapFilters = {
   minRating: number;
   maxRating: number;
   type: "all" | "coffee" | "pastry";
+  period: PeriodFilter;
 };

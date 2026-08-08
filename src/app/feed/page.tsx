@@ -1,6 +1,7 @@
 import { AppHeader } from "@/components/app-header";
 import { TabBar } from "@/components/tab-bar";
 import { getFilteredActivity, getUserClubs } from "@/lib/coffee-data";
+import { parsePeriodParams } from "@/lib/period-filter";
 import { createClient } from "@/lib/supabase/server";
 import { FeedFilters } from "./feed-filters";
 import { EntryFeedItem, WishlistFeedItem } from "./feed-item";
@@ -8,7 +9,14 @@ import { EntryFeedItem, WishlistFeedItem } from "./feed-item";
 export default async function FeedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ club?: string; minRating?: string; maxRating?: string; type?: string }>;
+  searchParams: Promise<{
+    club?: string;
+    minRating?: string;
+    maxRating?: string;
+    type?: string;
+    period?: string;
+    periodValue?: string;
+  }>;
 }) {
   const params = await searchParams;
   const filters = {
@@ -16,6 +24,7 @@ export default async function FeedPage({
     minRating: Number(params.minRating ?? 1),
     maxRating: Number(params.maxRating ?? 10),
     type: (params.type ?? "all") as "all" | "coffee" | "pastry",
+    period: parsePeriodParams(params),
   };
 
   const supabase = await createClient();

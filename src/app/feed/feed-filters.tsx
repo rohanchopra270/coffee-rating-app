@@ -3,10 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Chip } from "@/components/chip";
+import { PeriodPicker } from "@/components/period-picker";
 import { RatingTypeFilter, type EntryTypeFilter } from "@/components/rating-type-filter";
 import type { ClubOption } from "@/lib/coffee-data";
+import { periodToParams, type PeriodFilter } from "@/lib/period-filter";
 
-type Filters = { club: string; minRating: number; maxRating: number; type: EntryTypeFilter };
+type Filters = { club: string; minRating: number; maxRating: number; type: EntryTypeFilter; period: PeriodFilter };
 
 export function FeedFilters({ clubs, filters }: { clubs: ClubOption[]; filters: Filters }) {
   const router = useRouter();
@@ -14,11 +16,14 @@ export function FeedFilters({ clubs, filters }: { clubs: ClubOption[]; filters: 
 
   const update = (next: Partial<Filters>) => {
     const merged = { ...filters, ...next };
+    const { period, periodValue } = periodToParams(merged.period);
     const qs = new URLSearchParams({
       club: merged.club,
       minRating: String(merged.minRating),
       maxRating: String(merged.maxRating),
       type: merged.type,
+      period,
+      ...(periodValue ? { periodValue } : {}),
     });
     router.push(`/feed?${qs.toString()}`);
   };
@@ -43,12 +48,15 @@ export function FeedFilters({ clubs, filters }: { clubs: ClubOption[]; filters: 
         </button>
       </div>
       {open && (
-        <RatingTypeFilter
-          minRating={filters.minRating}
-          maxRating={filters.maxRating}
-          type={filters.type}
-          onChange={update}
-        />
+        <>
+          <RatingTypeFilter
+            minRating={filters.minRating}
+            maxRating={filters.maxRating}
+            type={filters.type}
+            onChange={update}
+          />
+          <PeriodPicker value={filters.period} onChange={(period) => update({ period })} />
+        </>
       )}
     </div>
   );

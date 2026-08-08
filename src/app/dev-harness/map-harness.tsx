@@ -80,7 +80,7 @@ export function MapHarness() {
           { id: "club-b", name: "Club B" },
         ]}
         homeCity={null}
-        filters={{ club: "all", minRating: 1, maxRating: 10, type: "all" }}
+        filters={{ club: "all", minRating: 1, maxRating: 10, type: "all", period: { kind: "all" } }}
         justSaved={false}
       />
     </section>

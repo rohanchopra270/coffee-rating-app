@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { periodToDateRange, type PeriodFilter } from "@/lib/period-filter";
 
 type Supabase = SupabaseClient<Database>;
 
@@ -39,6 +40,7 @@ export type ActivityFilters = {
   minRating: number;
   maxRating: number;
   type: "all" | "coffee" | "pastry";
+  period: PeriodFilter;
 };
 
 export async function getUserClubs(supabase: Supabase, userId: string): Promise<ClubOption[]> {
@@ -58,7 +60,11 @@ export async function getFilteredActivity(
   supabase: Supabase,
   filters: ActivityFilters,
 ): Promise<{ entries: EntryWithCafe[]; wishlist: WishlistWithCafe[] }> {
-  const { club, minRating, maxRating, type } = filters;
+  const { club, minRating, maxRating, type, period } = filters;
+  // Wishlist items have no logged_date (spec #wishlist skips the date step
+  // entirely), so the period filter applies to entries only — a wishlist
+  // add stays visible in Feed regardless of the selected time period.
+  const { from, to } = periodToDateRange(period);
 
   let entriesQuery = supabase
     .from("entries")
@@ -70,6 +76,8 @@ export async function getFilteredActivity(
     .order("created_at", { ascending: false });
   if (club !== "all") entriesQuery = entriesQuery.eq("club_id", club);
   if (type !== "all") entriesQuery = entriesQuery.eq("entry_type", type);
+  if (from) entriesQuery = entriesQuery.gte("logged_date", from);
+  if (to) entriesQuery = entriesQuery.lte("logged_date", to);
   const { data: entryRows } = await entriesQuery;
 
   let wishlistQuery = supabase

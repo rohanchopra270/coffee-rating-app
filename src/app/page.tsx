@@ -1,6 +1,7 @@
 import { AppHeader } from "@/components/app-header";
 import { TabBar } from "@/components/tab-bar";
 import { getFilteredActivity, getUserClubs } from "@/lib/coffee-data";
+import { parsePeriodParams } from "@/lib/period-filter";
 import { createClient } from "@/lib/supabase/server";
 import { MapView } from "./map/map-view-loader";
 import type { CafeBean } from "./map/types";
@@ -13,6 +14,8 @@ export default async function MapPage({
     minRating?: string;
     maxRating?: string;
     type?: string;
+    period?: string;
+    periodValue?: string;
     saved?: string;
   }>;
 }) {
@@ -22,6 +25,7 @@ export default async function MapPage({
     minRating: Number(params.minRating ?? 1),
     maxRating: Number(params.maxRating ?? 10),
     type: (params.type ?? "all") as "all" | "coffee" | "pastry",
+    period: parsePeriodParams(params),
   };
   const justSaved = params.saved === "1";
 
