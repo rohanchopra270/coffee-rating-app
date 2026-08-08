@@ -44,6 +44,10 @@ insert into public.entries (id, cafe_id, club_id, user_id, entry_type, item_name
   ('eeeeeeee-0000-4000-8000-00000000000b','dddddddd-0000-4000-8000-00000000000c','cccccccc-0000-4000-8000-00000000000b','bbbbbbbb-0000-4000-8000-000000000002','coffee','B cortado',4)
 on conflict (id) do nothing;
 
+insert into public.wishlist_items (id, cafe_id, club_id, user_id, note) values
+  ('ffffffff-0000-4000-8000-00000000000a','dddddddd-0000-4000-8000-00000000000c','cccccccc-0000-4000-8000-00000000000a','aaaaaaaa-0000-4000-8000-000000000001','A note')
+on conflict (id) do nothing;
+
 -- ---------- reads, as user A ----------
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
@@ -60,7 +64,18 @@ select 'A sees only own membership', count(*)::int, 1 from public.club_members
 union all
 select 'A sees global cafe', count(*)::int, 1 from public.cafes
 union all
-select 'A sees all profiles (attribution)', count(*)::int, 2 from public.profiles;
+select 'A sees all profiles (attribution)', count(*)::int, 2 from public.profiles
+union all
+-- Cafe detail page / Feed / Map all embed clubs(name) onto entries — that
+-- embed is itself RLS-gated by clubs_select_members, so confirm it
+-- actually resolves rather than silently dropping rows.
+select 'clubs(name) embed resolves for every entry A can see',
+  (select count(*) from public.entries e join public.clubs c on c.id = e.club_id
+   where e.cafe_id = 'dddddddd-0000-4000-8000-00000000000c')::int,
+  1
+union all
+select 'A sees wishlist item on shared cafe', count(*)::int, 1
+  from public.wishlist_items where cafe_id = 'dddddddd-0000-4000-8000-00000000000c';
 
 -- ---------- writes, as user A ----------
 do $$
@@ -112,6 +127,22 @@ select 'owner can rotate own club code' as check,
        (invite_code <> 'TESTAAAA') as got, true as expected
   from public.regenerate_invite_code('cccccccc-0000-4000-8000-00000000000a');
 
+-- ---------- avatars bucket, as user A ----------
+insert into storage.objects (bucket_id, name, owner)
+values ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/avatar.jpg', 'aaaaaaaa-0000-4000-8000-000000000001');
+
+do $$
+begin
+  insert into storage.objects (bucket_id, name, owner)
+  values ('avatars', 'bbbbbbbb-0000-4000-8000-000000000002/avatar.jpg', 'aaaaaaaa-0000-4000-8000-000000000001');
+  raise exception 'FAIL: A wrote into B''s avatar folder';
+exception when insufficient_privilege then
+  raise notice 'PASS: cross-user avatar write blocked';
+end $$;
+
+select 'A can read own avatar' as check, count(*)::int as got, 1 as expected
+  from storage.objects where bucket_id = 'avatars' and name = 'aaaaaaaa-0000-4000-8000-000000000001/avatar.jpg';
+
 -- ---------- privileged confirmation ----------
 -- Note: run these in their own statement. `is_club_member` is STABLE, so
 -- within a single multi-branch query every branch shares one snapshot and
@@ -120,7 +151,19 @@ reset role;
 select 'no forged/hacked rows exist' as check, count(*)::int as got, 0 as expected
   from public.entries where item_name in ('should not exist','forged author','hacked');
 
+-- anon (unauthenticated) read check — the bucket is public.
+set local role anon;
+select 'anon can read avatar (public bucket)' as check, count(*)::int as got, 1 as expected
+  from storage.objects where bucket_id = 'avatars' and name = 'aaaaaaaa-0000-4000-8000-000000000001/avatar.jpg';
+reset role;
+
 -- ---------- cleanup ----------
+-- storage.objects has a direct-delete guard trigger; these rows were
+-- inserted directly (no real file behind them), so bypass it for cleanup.
+set local session_replication_role = replica;
+delete from storage.objects where bucket_id = 'avatars' and name like 'aaaaaaaa-0000-4000-8000-000000000001/%';
+set local session_replication_role = default;
+
 delete from public.entries where cafe_id = 'dddddddd-0000-4000-8000-00000000000c';
 delete from public.wishlist_items where cafe_id = 'dddddddd-0000-4000-8000-00000000000c';
 delete from public.cafes where id = 'dddddddd-0000-4000-8000-00000000000c';
