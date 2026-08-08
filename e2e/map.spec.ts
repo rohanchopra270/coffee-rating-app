@@ -63,7 +63,19 @@ test.describe("map", () => {
   });
 
   test("has an add-coffee action linking into the entry flow", async ({ page }) => {
-    await expect(page.getByRole("link", { name: "Add coffee" })).toHaveAttribute("href", "/entries/new");
+    const fab = page.getByRole("link", { name: "Add coffee" });
+    await expect(fab).toHaveAttribute("href", "/entries/new");
+    // Spec #design-system "Iconography": one consistent line-icon set, no
+    // raw text glyphs standing in for icons.
+    await expect(fab.locator("svg")).toBeVisible();
+    expect((await fab.textContent())?.trim()).toBe("");
+  });
+
+  test("create-or-join-club shortcut uses an icon, not a raw '+' character", async ({ page }) => {
+    const shortcut = page.getByRole("link", { name: "Create or join a club" });
+    await expect(shortcut).toHaveAttribute("href", "/clubs");
+    await expect(shortcut.locator("svg")).toBeVisible();
+    expect((await shortcut.textContent())?.trim()).toBe("");
   });
 
   // Spec #beans "Photo orbit": plain beans below the zoom threshold, up to 3

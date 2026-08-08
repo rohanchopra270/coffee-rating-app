@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FeedTabIcon, MapTabIcon, ProfileTabIcon } from "./tab-icons";
+import { FeedTabIcon, MapTabIcon, ProfileTabIcon } from "./icons";
 
 const TABS = [
   { href: "/", label: "Map", Icon: MapTabIcon },

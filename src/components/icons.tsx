@@ -1,4 +1,6 @@
-// Single line-icon set, consistent stroke weight, per spec #design-system.
+// Single line-icon set, consistent stroke weight, per spec #design-system:
+// "no mixing of filled and outlined icon styles." Every icon in the app
+// should come from here rather than a one-off raw glyph.
 type IconProps = { className?: string };
 
 export function MapTabIcon({ className }: IconProps) {
@@ -52,6 +54,23 @@ export function ProfileTabIcon({ className }: IconProps) {
     >
       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
       <circle cx="12" cy="7" r="4" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
     </svg>
   );
 }

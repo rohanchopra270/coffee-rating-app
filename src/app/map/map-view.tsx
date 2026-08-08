@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { Chip } from "@/components/chip";
+import { PlusIcon } from "@/components/icons";
 import { PeriodPicker } from "@/components/period-picker";
 import { RatingTypeFilter } from "@/components/rating-type-filter";
 import { periodToParams } from "@/lib/period-filter";
@@ -235,9 +236,10 @@ export function MapView({
           ))}
           <Link
             href="/clubs"
-            className="rounded-full bg-surface-sunken px-3 py-1.5 text-xs font-medium text-foreground shadow-sm"
+            aria-label="Create or join a club"
+            className="flex items-center rounded-full bg-surface-sunken px-2.5 py-1.5 text-foreground shadow-sm"
           >
-            +
+            <PlusIcon className="h-4 w-4" />
           </Link>
           <button
             type="button"
@@ -351,10 +353,10 @@ export function MapView({
 
       <Link
         href="/entries/new"
-        className="absolute bottom-6 right-6 z-[1000] flex h-14 w-14 items-center justify-center rounded-full bg-foreground text-2xl text-background shadow-lg"
+        className="absolute bottom-6 right-6 z-[1000] flex h-14 w-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg"
         aria-label="Add coffee"
       >
-        +
+        <PlusIcon className="h-6 w-6" />
       </Link>
     </div>
   );
