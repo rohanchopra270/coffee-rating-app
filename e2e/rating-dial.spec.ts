@@ -10,7 +10,7 @@ test.describe("RatingDial", () => {
   });
 
   test("renders as an accessible slider", async ({ page }) => {
-    const dial = page.getByRole("slider", { name: "Rating" });
+    const dial = page.getByTestId("dial-section").getByRole("slider", { name: "Rating" });
     await expect(dial).toBeVisible();
     await expect(dial).toHaveAttribute("aria-valuemin", "1");
     await expect(dial).toHaveAttribute("aria-valuemax", "10");
@@ -18,7 +18,7 @@ test.describe("RatingDial", () => {
   });
 
   test("keyboard steps, clamps and jumps", async ({ page }) => {
-    const dial = page.getByRole("slider", { name: "Rating" });
+    const dial = page.getByTestId("dial-section").getByRole("slider", { name: "Rating" });
     const value = page.getByTestId("dial-value");
 
     await dial.focus();
@@ -41,7 +41,7 @@ test.describe("RatingDial", () => {
   });
 
   test("dragging around the arc sets the value from pointer position", async ({ page }) => {
-    const dial = page.getByRole("slider", { name: "Rating" });
+    const dial = page.getByTestId("dial-section").getByRole("slider", { name: "Rating" });
     const value = page.getByTestId("dial-value");
     const box = (await dial.boundingBox())!;
     const cx = box.x + box.width / 2;
@@ -73,7 +73,7 @@ test.describe("RatingDial", () => {
   test("dragging into the bottom gap snaps to the nearer end", async ({ page }) => {
     // Regression for the original bug: the whole gap clamped to 10, so
     // pushing past the low end jumped the rating from 1 to 10.
-    const dial = page.getByRole("slider", { name: "Rating" });
+    const dial = page.getByTestId("dial-section").getByRole("slider", { name: "Rating" });
     const value = page.getByTestId("dial-value");
     const box = (await dial.boundingBox())!;
     const cx = box.x + box.width / 2;
@@ -102,7 +102,7 @@ test.describe("RatingDial", () => {
   });
 
   test("does not change value on pointer move without a press", async ({ page }) => {
-    const dial = page.getByRole("slider", { name: "Rating" });
+    const dial = page.getByTestId("dial-section").getByRole("slider", { name: "Rating" });
     const value = page.getByTestId("dial-value");
     const box = (await dial.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + 10);

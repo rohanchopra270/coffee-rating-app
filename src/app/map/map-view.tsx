@@ -5,16 +5,22 @@ import L from "leaflet";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { Chip } from "@/components/chip";
 import { PeriodPicker } from "@/components/period-picker";
 import { RatingTypeFilter } from "@/components/rating-type-filter";
 import { periodToParams } from "@/lib/period-filter";
 import { ratingColor } from "@/lib/rating-color";
-import type { CafeBean, ClubOption, MapFilters } from "./types";
+import type { CafeBean, ClubOption, EntrySummary, MapFilters } from "./types";
 
 // Final fallback when GPS is denied and the profile has no home_city — London.
 const DEFAULT_CENTER: [number, number] = [51.5074, -0.1278];
+
+// Spec #beans "Photo orbit (zoomed-in map only)": plain beans below the
+// threshold, up to 3 photo thumbnails above it, overflow collapses to "+N".
+const ORBIT_ZOOM_THRESHOLD = 15;
+const ORBIT_RADIUS_DEG = 0.00013;
+const ORBIT_ANGLES = [90, 0, 270, 180]; // up, right, down, left — math convention, 0=east
 
 function beanIcon(bean: CafeBean) {
   const filled = bean.avgRating !== null;
@@ -59,12 +65,51 @@ function hereIcon() {
   return L.divIcon({ html, className: "", iconSize: [20, 20], iconAnchor: [10, 10] });
 }
 
+function thumbnailIcon(photoUrl: string, entryType: "coffee" | "pastry") {
+  const badge = entryType === "coffee" ? "C" : "P";
+  const html = `
+    <div style="position:relative;width:26px;height:26px;">
+      <img src="${photoUrl}" style="width:26px;height:26px;border-radius:9999px;object-fit:cover;border:2px solid #FBFAF7;box-shadow:0 1px 3px rgba(0,0,0,0.3);" />
+      <span style="position:absolute;bottom:-3px;right:-3px;background:#2C2C2A;color:#FBFAF7;font-size:7px;font-weight:700;border-radius:9999px;width:13px;height:13px;display:flex;align-items:center;justify-content:center;border:1px solid #FBFAF7;">${badge}</span>
+    </div>
+  `;
+  return L.divIcon({ html, className: "", iconSize: [26, 26], iconAnchor: [13, 13] });
+}
+
+function overflowIcon(count: number) {
+  const html = `<div style="width:26px;height:26px;border-radius:9999px;background:#2C2C2A;color:#FBFAF7;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:2px solid #FBFAF7;box-shadow:0 1px 3px rgba(0,0,0,0.3);">+${count}</div>`;
+  return L.divIcon({ html, className: "", iconSize: [26, 26], iconAnchor: [13, 13] });
+}
+
+// Fixed-degree offset around a center point, corrected for longitude
+// compression at the given latitude so the ring looks circular rather than
+// squished. Not zoom-responsive — at zoom levels beyond the orbit threshold
+// the ring simply covers more screen pixels, which reads as the beans
+// spreading apart as you zoom in further, not as a bug.
+function orbitPosition(lat: number, lng: number, angleDeg: number): [number, number] {
+  const rad = (angleDeg * Math.PI) / 180;
+  const dLat = ORBIT_RADIUS_DEG * Math.sin(rad);
+  const dLng = (ORBIT_RADIUS_DEG * Math.cos(rad)) / Math.cos((lat * Math.PI) / 180);
+  return [lat + dLat, lng + dLng];
+}
+
 function FlyTo({ target }: { target: [number, number] | null }) {
   const map = useMap();
   useEffect(() => {
     if (target) map.flyTo(target, 14);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
+  return null;
+}
+
+function ZoomWatcher({ onZoom }: { onZoom: (zoom: number) => void }) {
+  const map = useMapEvents({
+    zoomend: () => onZoom(map.getZoom()),
+  });
+  useEffect(() => {
+    onZoom(map.getZoom());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return null;
 }
 
@@ -103,6 +148,7 @@ export function MapView({
   const [flyTarget, setFlyTarget] = useState<[number, number] | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showSavedToast, setShowSavedToast] = useState(justSaved);
+  const [zoom, setZoom] = useState(13);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -164,6 +210,8 @@ export function MapView({
     const coords = await geocode(citySearch.trim());
     if (coords) setFlyTarget(coords);
   };
+
+  const showOrbit = zoom >= ORBIT_ZOOM_THRESHOLD;
 
   return (
     <div className="relative flex-1">
@@ -229,49 +277,76 @@ export function MapView({
         />
         <FlyTo target={center} />
         <FlyTo target={flyTarget} />
+        <ZoomWatcher onZoom={setZoom} />
 
         {here && <Marker position={here} icon={hereIcon()} interactive={false} />}
 
-        {beans.map((bean) => (
-          <Marker key={bean.cafeId} position={[bean.lat, bean.lng]} icon={beanIcon(bean)}>
-            <Popup>
-              <div className="min-w-[200px]">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold">{bean.name}</p>
-                  <Link href={`/cafes/${bean.cafeId}`} className="text-xs text-rust underline">
-                    View
-                  </Link>
-                </div>
-                {bean.entries.length === 0 && bean.wishlist.length > 0 && (
-                  <p className="mt-1 text-xs text-muted">On the wishlist</p>
-                )}
-                <ul className="mt-2 flex flex-col gap-1.5">
-                  {bean.entries.map((e) => (
-                    <li key={e.id} className="flex items-center gap-2 text-sm">
-                      {e.photoUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={e.photoUrl}
-                          alt={e.itemName}
-                          className="h-8 w-8 flex-shrink-0 rounded-md object-cover"
-                        />
-                      )}
-                      <span>
-                        <span className="font-medium">{e.rating}</span> · {e.itemName}
-                        <span className="text-xs text-muted"> — {e.authorName}</span>
-                      </span>
-                    </li>
-                  ))}
-                  {bean.wishlist.map((w) => (
-                    <li key={w.id} className="text-xs text-muted">
-                      {w.authorName} added this to the wishlist{w.note ? `: "${w.note}"` : ""}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+        {beans.map((bean) => {
+          const photoEntries: (EntrySummary & { photoUrl: string })[] = showOrbit
+            ? bean.entries.filter((e): e is EntrySummary & { photoUrl: string } => e.photoUrl !== null)
+            : [];
+          const orbitEntries = photoEntries.slice(0, 3);
+          const overflowCount = photoEntries.length - orbitEntries.length;
+
+          return (
+            <div key={bean.cafeId}>
+              <Marker position={[bean.lat, bean.lng]} icon={beanIcon(bean)}>
+                <Popup>
+                  <div className="min-w-[200px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold">{bean.name}</p>
+                      <Link href={`/cafes/${bean.cafeId}`} className="text-xs text-rust underline">
+                        View
+                      </Link>
+                    </div>
+                    {bean.entries.length === 0 && bean.wishlist.length > 0 && (
+                      <p className="mt-1 text-xs text-muted">On the wishlist</p>
+                    )}
+                    <ul className="mt-2 flex flex-col gap-1.5">
+                      {bean.entries.map((e) => (
+                        <li key={e.id} className="flex items-center gap-2 text-sm">
+                          {e.photoUrl && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={e.photoUrl}
+                              alt={e.itemName}
+                              className="h-8 w-8 flex-shrink-0 rounded-md object-cover"
+                            />
+                          )}
+                          <span>
+                            <span className="font-medium">{e.rating}</span> · {e.itemName}
+                            <span className="text-xs text-muted"> — {e.authorName}</span>
+                          </span>
+                        </li>
+                      ))}
+                      {bean.wishlist.map((w) => (
+                        <li key={w.id} className="text-xs text-muted">
+                          {w.authorName} added this to the wishlist{w.note ? `: "${w.note}"` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </Popup>
+              </Marker>
+
+              {orbitEntries.map((e, i) => (
+                <Marker
+                  key={e.id}
+                  position={orbitPosition(bean.lat, bean.lng, ORBIT_ANGLES[i])}
+                  icon={thumbnailIcon(e.photoUrl, e.entryType)}
+                  eventHandlers={{ click: () => router.push(`/cafes/${bean.cafeId}#entry-${e.id}`) }}
+                />
+              ))}
+              {overflowCount > 0 && (
+                <Marker
+                  position={orbitPosition(bean.lat, bean.lng, ORBIT_ANGLES[orbitEntries.length])}
+                  icon={overflowIcon(overflowCount)}
+                  eventHandlers={{ click: () => router.push(`/cafes/${bean.cafeId}`) }}
+                />
+              )}
+            </div>
+          );
+        })}
       </MapContainer>
 
       <Link

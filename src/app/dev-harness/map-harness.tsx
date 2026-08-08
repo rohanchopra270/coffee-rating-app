@@ -10,8 +10,15 @@ const MapView = dynamic(() => import("../map/map-view").then((m) => m.MapView), 
   loading: () => <div data-testid="map-loading">Loading map…</div>,
 });
 
+// 1x1 transparent PNG — enough for <img> to actually render something.
+const PHOTO =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
 const BEANS: CafeBean[] = [
   {
+    // 4 photo entries pre-sorted by rating desc, matching how the real Map
+    // page hands data to MapView — enough to exercise "up to 3 orbit,
+    // 4th collapses to +N" and the coffee/pastry type badge on each.
     cafeId: "cafe-high",
     name: "High Rated Cafe",
     lat: 51.5074,
@@ -25,9 +32,42 @@ const BEANS: CafeBean[] = [
         itemName: "Flat white",
         rating: 9,
         comment: "Excellent",
-        photoUrl: null,
+        photoUrl: PHOTO,
         loggedDate: "2026-08-01",
         authorName: "Rohan",
+      },
+      {
+        id: "e1b",
+        clubId: "club-a",
+        entryType: "pastry",
+        itemName: "Croissant",
+        rating: 8,
+        comment: null,
+        photoUrl: PHOTO,
+        loggedDate: "2026-08-02",
+        authorName: "Sam",
+      },
+      {
+        id: "e1c",
+        clubId: "club-a",
+        entryType: "coffee",
+        itemName: "Cortado",
+        rating: 7,
+        comment: null,
+        photoUrl: PHOTO,
+        loggedDate: "2026-08-03",
+        authorName: "Rohan",
+      },
+      {
+        id: "e1d",
+        clubId: "club-a",
+        entryType: "pastry",
+        itemName: "Almond croissant",
+        rating: 6,
+        comment: null,
+        photoUrl: PHOTO,
+        loggedDate: "2026-08-04",
+        authorName: "Sam",
       },
     ],
     wishlist: [],
@@ -35,8 +75,8 @@ const BEANS: CafeBean[] = [
   {
     cafeId: "cafe-low",
     name: "Low Rated Cafe",
-    lat: 51.5220,
-    lng: -0.1650,
+    lat: 51.522,
+    lng: -0.165,
     avgRating: 2,
     entries: [
       {
@@ -56,8 +96,8 @@ const BEANS: CafeBean[] = [
   {
     cafeId: "cafe-wish",
     name: "Wishlist Cafe",
-    lat: 51.4930,
-    lng: -0.0900,
+    lat: 51.493,
+    lng: -0.09,
     avgRating: null,
     entries: [],
     wishlist: [{ id: "w1", clubId: "club-a", note: "recommended by Sam", authorName: "Sam" }],

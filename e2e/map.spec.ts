@@ -65,4 +65,64 @@ test.describe("map", () => {
   test("has an add-coffee action linking into the entry flow", async ({ page }) => {
     await expect(page.getByRole("link", { name: "Add coffee" })).toHaveAttribute("href", "/entries/new");
   });
+
+  // Spec #beans "Photo orbit": plain beans below the zoom threshold, up to 3
+  // photo thumbnails above it, overflow beyond 3 collapses into a "+N" badge.
+  // The harness's high-rated cafe has 4 photo entries for exactly this.
+  test.describe("photo orbit", () => {
+    async function zoomInPastThreshold(page: import("@playwright/test").Page) {
+      const container = page.locator(".leaflet-container");
+      const box = (await container.boundingBox())!;
+      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      // Starts at zoom 13; the threshold is 15. Each double-click zooms in
+      // one level, centred on the click point.
+      await page.mouse.dblclick(center.x, center.y);
+      await page.waitForTimeout(500);
+      await page.mouse.dblclick(center.x, center.y);
+      await page.waitForTimeout(500);
+    }
+
+    test("no orbit thumbnails below the zoom threshold", async ({ page }) => {
+      await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator(".leaflet-marker-icon img")).toHaveCount(0);
+    });
+
+    test("shows up to 3 thumbnails plus a +N overflow badge once zoomed in", async ({ page }) => {
+      await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 15_000 });
+      await zoomInPastThreshold(page);
+
+      // 4 photo entries on the fixture cafe: 3 thumbnails, 1 folded into "+1".
+      await expect(page.locator(".leaflet-marker-icon img")).toHaveCount(3);
+      await expect(page.getByText("+1", { exact: true })).toBeVisible();
+    });
+
+    test("each thumbnail carries a coffee/pastry type badge", async ({ page }) => {
+      await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 15_000 });
+      await zoomInPastThreshold(page);
+
+      const badgeTexts = await page
+        .locator(".leaflet-marker-icon")
+        .evaluateAll((els) => els.map((el) => el.textContent?.trim()).filter(Boolean));
+      expect(badgeTexts).toEqual(expect.arrayContaining(["C", "P"]));
+    });
+
+    test("clicking a thumbnail navigates toward its cafe detail page", async ({ page }) => {
+      await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 15_000 });
+      await zoomInPastThreshold(page);
+
+      const before = page.url();
+      // Index 2 = the "down"-positioned thumbnail (ORBIT_ANGLES[2] = 270°).
+      // Index 0 ("up") sits underneath the top filter overlay and is
+      // unclickable, same reason the bean marker itself needed a
+      // pointer-events fix earlier.
+      await page.locator(".leaflet-marker-icon img").nth(2).click();
+      await page.waitForURL((url) => url.toString() !== before, { timeout: 5000 });
+
+      // The harness has no session, so the middleware redirects the
+      // protected /cafes/cafe-high route to /login — that redirect is
+      // itself proof the click reached router.push() rather than being
+      // swallowed by Leaflet's own marker handling.
+      await expect(page).toHaveURL(/\/login$/);
+    });
+  });
 });

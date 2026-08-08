@@ -23,16 +23,48 @@ test.describe("component harness", () => {
     await expect(active).toHaveText("club-b");
   });
 
-  test("filter panel updates rating range and type", async ({ page }) => {
+  test("filter panel: type chips and the dual rating-range slider", async ({ page }) => {
     const state = page.getByTestId("filter-state");
     await expect(state).toHaveText("1-10-all");
 
     await page.getByTestId("filter-section").getByRole("button", { name: "pastry" }).click();
     await expect(state).toHaveText("1-10-pastry");
 
-    const sliders = page.getByTestId("filter-section").locator('input[type="range"]');
-    await sliders.first().fill("4");
+    const filterSection = page.getByTestId("filter-section");
+    const minHandle = filterSection.getByRole("slider", { name: "Minimum rating" });
+    const maxHandle = filterSection.getByRole("slider", { name: "Maximum rating" });
+    await expect(minHandle).toHaveAttribute("aria-valuenow", "1");
+    await expect(maxHandle).toHaveAttribute("aria-valuenow", "10");
+
+    await minHandle.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
     await expect(state).toHaveText("4-10-pastry");
+
+    await maxHandle.focus();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await expect(state).toHaveText("4-8-pastry");
+
+    // Handles must clamp against each other, never cross.
+    await minHandle.focus();
+    for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
+    await expect(state).toHaveText("8-8-pastry");
+  });
+
+  test("dragging a rating-range handle sets its value from pointer position", async ({ page }) => {
+    const track = page.getByTestId("filter-section").getByTestId("rating-range-track");
+    const box = (await track.boundingBox())!;
+    const minHandle = page.getByTestId("filter-section").getByRole("slider", { name: "Minimum rating" });
+
+    await minHandle.hover();
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
+    await page.mouse.up();
+
+    // Midpoint of a 1-10 track is 5.5, which rounds to 6.
+    await expect(page.getByTestId("filter-state")).toHaveText(/^6-/);
   });
 
   test("feed items render rating, attribution and relative time", async ({ page }) => {

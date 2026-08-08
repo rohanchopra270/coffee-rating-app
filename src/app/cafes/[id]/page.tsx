@@ -101,7 +101,11 @@ export default async function CafeDetailPage({ params }: { params: Promise<{ id:
               const author = e.user_id ? authorsById.get(e.user_id) : undefined;
               const photoUrl = e.photo_url ? (photoUrlByPath.get(e.photo_url) ?? null) : null;
               return (
-                <div key={e.id} className="flex gap-3 rounded-2xl border border-border bg-surface p-4">
+                <div
+                  key={e.id}
+                  id={`entry-${e.id}`}
+                  className="flex gap-3 rounded-2xl border border-border bg-surface p-4"
+                >
                   {photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={photoUrl} alt={e.item_name} className="h-14 w-14 flex-shrink-0 rounded-xl object-cover" />
