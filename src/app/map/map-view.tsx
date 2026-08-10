@@ -272,7 +272,12 @@ export function MapView({
         )}
       </div>
 
-      <MapContainer center={center ?? DEFAULT_CENTER} zoom={13} className="h-full w-full" scrollWheelZoom>
+      {/* `absolute inset-0` rather than `h-full`: this wrapper is a flex item
+          whose height chain traces back to `min-height` on <body>, so a
+          percentage height does not resolve and Leaflet collapses to ~18px —
+          an invisible map. Absolute positioning against the `relative`
+          wrapper sidesteps percentage resolution entirely. */}
+      <MapContainer center={center ?? DEFAULT_CENTER} zoom={13} className="absolute inset-0" scrollWheelZoom>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
