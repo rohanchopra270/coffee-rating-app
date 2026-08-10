@@ -2,7 +2,25 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { ratingColor } from "@/lib/rating-color";
 import { relativeTime } from "@/lib/relative-time";
-import type { EntryWithCafe, WishlistWithCafe } from "@/lib/coffee-data";
+import type { ClubOption, EntryWithCafe, WishlistWithCafe } from "@/lib/coffee-data";
+
+// An empty clubs list is a personal-only entry, visible to nobody but its
+// author — show it as "My Map" rather than as no attribution at all. A
+// shared entry may carry several club pills at once (spec #map "My Map").
+function ShareBadges({ clubs }: { clubs: ClubOption[] }) {
+  if (clubs.length === 0) {
+    return <span className="rounded-full bg-surface-sunken px-2 py-0.5">My Map</span>;
+  }
+  return (
+    <>
+      {clubs.map((c) => (
+        <span key={c.id} className="rounded-full bg-surface-sunken px-2 py-0.5">
+          {c.name}
+        </span>
+      ))}
+    </>
+  );
+}
 
 export function EntryFeedItem({ entry }: { entry: EntryWithCafe }) {
   return (
@@ -39,7 +57,7 @@ export function EntryFeedItem({ entry }: { entry: EntryWithCafe }) {
             <Avatar userId={entry.authorId} name={entry.authorName} avatarUrl={entry.authorAvatarUrl} size={16} />
             <span>{entry.authorName}</span>
             <span>·</span>
-            <span className="rounded-full bg-surface-sunken px-2 py-0.5">{entry.clubName}</span>
+            <ShareBadges clubs={entry.clubs} />
             <span>·</span>
             <span>{relativeTime(entry.createdAt)}</span>
           </div>
@@ -62,7 +80,7 @@ export function WishlistFeedItem({ item }: { item: WishlistWithCafe }) {
           </p>
           <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
             <Avatar userId={item.authorId} name={item.authorName} avatarUrl={item.authorAvatarUrl} size={16} />
-            <span className="rounded-full bg-surface-sunken px-2 py-0.5">{item.clubName}</span>
+            <ShareBadges clubs={item.clubs} />
             <span>·</span>
             <span>{relativeTime(item.createdAt)}</span>
           </div>

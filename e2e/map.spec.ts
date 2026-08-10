@@ -78,6 +78,27 @@ test.describe("map", () => {
     expect((await shortcut.textContent())?.trim()).toBe("");
   });
 
+  // Spec #map "My Map": the user's personal collection sits alongside "All
+  // clubs" and each individual club as its own filter chip.
+  test("filter row offers My Map alongside All clubs and per-club chips", async ({ page }) => {
+    const section = page.getByTestId("map-section");
+    await expect(section.getByRole("button", { name: "My Map" })).toBeVisible();
+    await expect(section.getByRole("button", { name: "All clubs" })).toBeVisible();
+    await expect(section.getByRole("button", { name: "Club A" })).toBeVisible();
+    await expect(section.getByRole("button", { name: "Club B" })).toBeVisible();
+  });
+
+  test("clicking a club filter chip updates the URL's club param", async ({ page }) => {
+    const before = page.url();
+    // The harness has no session, so the real Map route's middleware
+    // redirects to /login — that redirect is itself proof the click reached
+    // router.push() with the new filter value, same pattern as the photo
+    // orbit's thumbnail-click test below.
+    await page.getByTestId("map-section").getByRole("button", { name: "My Map" }).click();
+    await page.waitForURL((url) => url.toString() !== before, { timeout: 5000 });
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
   // Spec #beans "Photo orbit": plain beans below the zoom threshold, up to 3
   // photo thumbnails above it, overflow beyond 3 collapses into a "+N" badge.
   // The harness's high-rated cafe has 4 photo entries for exactly this.

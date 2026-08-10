@@ -31,6 +31,9 @@ export function FeedFilters({ clubs, filters }: { clubs: ClubOption[]; filters: 
   return (
     <div className="flex flex-col gap-2 border-b border-border bg-surface p-3">
       <div className="flex flex-wrap items-center gap-2">
+        <Chip active={filters.club === "mine"} onClick={() => update({ club: "mine" })}>
+          My Map
+        </Chip>
         <Chip active={filters.club === "all"} onClick={() => update({ club: "all" })}>
           All clubs
         </Chip>

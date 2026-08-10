@@ -53,7 +53,7 @@ export async function upsertCafe(input: CafeInput): Promise<CafeResult> {
 
 export async function createEntry(input: {
   cafeId: string;
-  clubId: string;
+  clubIds: string[];
   entryType: "coffee" | "pastry";
   itemName: string;
   rating: number;
@@ -67,16 +67,23 @@ export async function createEntry(input: {
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
-  const { error } = await supabase.from("entries").insert({
-    cafe_id: input.cafeId,
-    club_id: input.clubId,
-    user_id: user.id,
-    entry_type: input.entryType,
-    item_name: input.itemName,
-    rating: input.rating,
-    comment: input.comment,
-    photo_url: input.photoPath,
-    logged_date: input.loggedDate,
+  // create_entry inserts the entry and its entry_clubs share rows in one
+  // transaction (an empty array shares to nobody — personal "My Map" only).
+  // Two separate .insert() calls here could leave an entry with the wrong
+  // shares (or none) if the second one failed.
+  const { error } = await supabase.rpc("create_entry", {
+    p_cafe_id: input.cafeId,
+    p_entry_type: input.entryType,
+    p_item_name: input.itemName,
+    p_rating: input.rating,
+    // Supabase's generated RPC arg types don't carry per-argument
+    // nullability (there's no metadata source for it), so a nullable SQL
+    // `text` param still comes out as `string` — these two really do
+    // accept null over the wire.
+    p_comment: input.comment as string,
+    p_photo_url: input.photoPath as string,
+    p_logged_date: input.loggedDate,
+    p_club_ids: input.clubIds,
   });
   if (error) return { error: error.message };
   return { ok: true as const };
@@ -84,7 +91,7 @@ export async function createEntry(input: {
 
 export async function createWishlistItem(input: {
   cafeId: string;
-  clubId: string;
+  clubIds: string[];
   note: string | null;
 }): Promise<MutationResult> {
   const supabase = await createClient();
@@ -93,11 +100,12 @@ export async function createWishlistItem(input: {
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
-  const { error } = await supabase.from("wishlist_items").insert({
-    cafe_id: input.cafeId,
-    club_id: input.clubId,
-    user_id: user.id,
-    note: input.note,
+  const { error } = await supabase.rpc("create_wishlist_item", {
+    p_cafe_id: input.cafeId,
+    // See the comment in createEntry above — the generated arg type omits
+    // nullability that the SQL signature actually has.
+    p_note: input.note as string,
+    p_club_ids: input.clubIds,
   });
   if (error) return { error: error.message };
   return { ok: true as const };

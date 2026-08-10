@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { RatingDial } from "@/components/rating-dial";
+import { ShareTargetPicker } from "@/components/share-target-picker";
 import { createClient } from "@/lib/supabase/client";
 import { createEntry, createWishlistItem, upsertCafe } from "./actions";
 import { PinPicker } from "./pin-picker-loader";
@@ -35,11 +35,9 @@ type InitialCafe = { id: string; name: string; lat: number; lng: number; address
 
 export function EntryWizard({
   clubs,
-  defaultClubId,
   initialCafe,
 }: {
   clubs: ClubOption[];
-  defaultClubId: string | null;
   initialCafe?: InitialCafe | null;
 }) {
   const router = useRouter();
@@ -84,21 +82,11 @@ export function EntryWizard({
   // wishlist
   const [wishlistNote, setWishlistNote] = useState("");
 
-  const [clubId, setClubId] = useState(defaultClubId ?? clubs[0]?.id ?? "");
-
-  if (clubs.length === 0) {
-    return (
-      <Card className="text-center">
-        <h1 className="text-lg font-semibold text-foreground">No club yet</h1>
-        <p className="mt-2 text-sm text-muted">
-          You need to be in a Coffee Club before logging a coffee.
-        </p>
-        <Link href="/clubs" className="mt-4 inline-block text-sm text-foreground underline underline-offset-2">
-          Create or join a club
-        </Link>
-      </Card>
-    );
-  }
+  // Share target: which clubs (in addition to the author's own My Map) this
+  // entry/wishlist item is shared to. Empty = My Map only, the recommended
+  // default — sharing is always an explicit opt-in, never assumed from a
+  // previous entry.
+  const [selectedClubIds, setSelectedClubIds] = useState<string[]>([]);
 
   const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
@@ -220,7 +208,7 @@ export function EntryWizard({
 
     const result = await createEntry({
       cafeId: cafe.id,
-      clubId,
+      clubIds: selectedClubIds,
       entryType,
       itemName: itemName.trim(),
       rating,
@@ -241,7 +229,11 @@ export function EntryWizard({
     if (!cafe) return;
     setSaving(true);
     setError(null);
-    const result = await createWishlistItem({ cafeId: cafe.id, clubId, note: wishlistNote.trim() || null });
+    const result = await createWishlistItem({
+      cafeId: cafe.id,
+      clubIds: selectedClubIds,
+      note: wishlistNote.trim() || null,
+    });
     setSaving(false);
     if ("error" in result) {
       setError(result.error);
@@ -439,25 +431,7 @@ export function EntryWizard({
             />
           </div>
 
-          {clubs.length > 1 && (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="club" className="text-sm font-medium text-foreground">
-                Club
-              </label>
-              <select
-                id="club"
-                value={clubId}
-                onChange={(e) => setClubId(e.target.value)}
-                className="w-full rounded-xl border border-border bg-surface-sunken px-4 py-2.5 text-sm text-foreground"
-              >
-                {clubs.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <ShareTargetPicker clubs={clubs} selected={selectedClubIds} onChange={setSelectedClubIds} />
 
           {error && <p className="text-sm text-rust">{error}</p>}
           <Button type="button" disabled={saving} onClick={handleSaveEntry}>
@@ -486,25 +460,7 @@ export function EntryWizard({
             />
           </div>
 
-          {clubs.length > 1 && (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="wishlist-club" className="text-sm font-medium text-foreground">
-                Club
-              </label>
-              <select
-                id="wishlist-club"
-                value={clubId}
-                onChange={(e) => setClubId(e.target.value)}
-                className="w-full rounded-xl border border-border bg-surface-sunken px-4 py-2.5 text-sm text-foreground"
-              >
-                {clubs.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <ShareTargetPicker clubs={clubs} selected={selectedClubIds} onChange={setSelectedClubIds} />
 
           {error && <p className="text-sm text-rust">{error}</p>}
           <Button type="button" disabled={saving} onClick={handleSaveWishlist}>

@@ -86,6 +86,35 @@ test.describe("component harness", () => {
     await expect(link).toHaveAttribute("href", "/cafes/cafe-high");
   });
 
+  test("share target picker: personal, one club, multiple clubs, and all clubs", async ({ page }) => {
+    const section = page.getByTestId("share-target-section");
+    const summary = section.getByTestId("share-target-summary");
+
+    // Default: nothing selected — My Map only (spec #entry-flow "share
+    // target" default, personal-only).
+    await expect(summary).toHaveText("Saved to your My Map only.");
+
+    // One club.
+    await section.getByRole("button", { name: "Club A" }).click();
+    await expect(summary).toHaveText("Saved to My Map and shared to 1 club.");
+
+    // Multiple clubs.
+    await section.getByRole("button", { name: "Club B" }).click();
+    await expect(summary).toHaveText("Saved to My Map and shared to 2 clubs.");
+
+    // All clubs — deselecting one club here still leaves "all clubs
+    // selected manually" indistinguishable from clicking the convenience
+    // toggle, which is the point: both land in the same state.
+    await section.getByRole("button", { name: "Club B" }).click();
+    await section.getByRole("button", { name: "All clubs" }).click();
+    await expect(summary).toHaveText("Saved to My Map and shared to 2 clubs.");
+
+    // The convenience toggle flips to "Clear" once everything is selected,
+    // and clicking it empties the selection back to My Map only.
+    await section.getByRole("button", { name: "Clear" }).click();
+    await expect(summary).toHaveText("Saved to your My Map only.");
+  });
+
   test("period picker: presets, specific month, and custom range", async ({ page }) => {
     const section = page.getByTestId("period-section");
     const label = page.getByTestId("period-label");

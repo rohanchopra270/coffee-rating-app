@@ -24,16 +24,6 @@ export default async function NewEntryPage({
     .map((m) => m.clubs)
     .filter((c): c is ClubOption => c !== null);
 
-  const { data: lastEntry } = await supabase
-    .from("entries")
-    .select("club_id")
-    .eq("user_id", user!.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const defaultClubId = lastEntry?.club_id ?? clubs[0]?.id ?? null;
-
   let initialCafe = null;
   if (cafeId) {
     const { data } = await supabase
@@ -46,7 +36,7 @@ export default async function NewEntryPage({
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col p-4">
-      <EntryWizard clubs={clubs} defaultClubId={defaultClubId} initialCafe={initialCafe} />
+      <EntryWizard clubs={clubs} initialCafe={initialCafe} />
     </main>
   );
 }

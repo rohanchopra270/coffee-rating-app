@@ -1,8 +1,12 @@
 import type { PeriodFilter } from "@/lib/period-filter";
 
+export type ClubOption = { id: string; name: string };
+
+// clubs is empty for a personal-only entry ("My Map" only, not shared to
+// any club) — spec #map "My Map".
 export type EntrySummary = {
   id: string;
-  clubId: string;
+  clubs: ClubOption[];
   entryType: "coffee" | "pastry";
   itemName: string;
   rating: number;
@@ -14,7 +18,7 @@ export type EntrySummary = {
 
 export type WishlistSummary = {
   id: string;
-  clubId: string;
+  clubs: ClubOption[];
   note: string | null;
   authorName: string;
 };
@@ -28,8 +32,6 @@ export type CafeBean = {
   wishlist: WishlistSummary[];
   avgRating: number | null;
 };
-
-export type ClubOption = { id: string; name: string };
 
 export type MapFilters = {
   club: string;

@@ -6,10 +6,13 @@ type Supabase = SupabaseClient<Database>;
 
 export type ClubOption = { id: string; name: string };
 
+// An entry belongs to its author and is additionally visible to zero or
+// more clubs (spec #schema "personal My Map + multi-club sharing").
+// `clubs` is empty for a personal-only entry — never render that as "no
+// club" without checking, since callers use emptiness to mean "My Map".
 export type EntryWithCafe = {
   id: string;
-  clubId: string;
-  clubName: string;
+  clubs: ClubOption[];
   entryType: "coffee" | "pastry";
   itemName: string;
   rating: number;
@@ -25,8 +28,7 @@ export type EntryWithCafe = {
 
 export type WishlistWithCafe = {
   id: string;
-  clubId: string;
-  clubName: string;
+  clubs: ClubOption[];
   note: string | null;
   createdAt: string;
   authorId: string;
@@ -35,6 +37,8 @@ export type WishlistWithCafe = {
   cafe: { id: string; name: string; lat: number; lng: number };
 };
 
+// club: "all" (union of every club I'm in) | "mine" (My Map — everything I
+// personally logged, shared or not) | a specific club id.
 export type ActivityFilters = {
   club: string;
   minRating: number;
@@ -58,6 +62,7 @@ export async function getUserClubs(supabase: Supabase, userId: string): Promise<
 // copies of this query is exactly how that guarantee quietly rots.
 export async function getFilteredActivity(
   supabase: Supabase,
+  userId: string,
   filters: ActivityFilters,
 ): Promise<{ entries: EntryWithCafe[]; wishlist: WishlistWithCafe[] }> {
   const { club, minRating, maxRating, type, period } = filters;
@@ -69,22 +74,28 @@ export async function getFilteredActivity(
   let entriesQuery = supabase
     .from("entries")
     .select(
-      "id, club_id, entry_type, item_name, rating, comment, photo_url, logged_date, created_at, user_id, cafes(id, name, lat, lng), clubs(name)",
+      "id, entry_type, item_name, rating, comment, photo_url, logged_date, created_at, user_id, cafes(id, name, lat, lng), entry_clubs(club_id, clubs(id, name))",
     )
     .gte("rating", minRating)
     .lte("rating", maxRating)
     .order("created_at", { ascending: false });
-  if (club !== "all") entriesQuery = entriesQuery.eq("club_id", club);
   if (type !== "all") entriesQuery = entriesQuery.eq("entry_type", type);
   if (from) entriesQuery = entriesQuery.gte("logged_date", from);
   if (to) entriesQuery = entriesQuery.lte("logged_date", to);
+  // "mine" narrows at the query level (My Map is author-scoped, regardless
+  // of share status). "all" and a specific club id both need the full
+  // RLS-visible set — which clubs each row is shared to decides whether it
+  // matches, so that filtering happens after mapping below instead.
+  if (club === "mine") entriesQuery = entriesQuery.eq("user_id", userId);
   const { data: entryRows } = await entriesQuery;
 
   let wishlistQuery = supabase
     .from("wishlist_items")
-    .select("id, club_id, note, created_at, user_id, cafes(id, name, lat, lng), clubs(name)")
+    .select(
+      "id, note, created_at, user_id, cafes(id, name, lat, lng), wishlist_item_clubs(club_id, clubs(id, name))",
+    )
     .order("created_at", { ascending: false });
-  if (club !== "all") wishlistQuery = wishlistQuery.eq("club_id", club);
+  if (club === "mine") wishlistQuery = wishlistQuery.eq("user_id", userId);
   const { data: wishlistRows } = await wishlistQuery;
 
   const entries = entryRows ?? [];
@@ -110,19 +121,25 @@ export async function getFilteredActivity(
     (signedUrls ?? []).filter((s) => s.path !== null).map((s) => [s.path as string, s.signedUrl]),
   );
 
-  // cafe_id/club_id/rating/entry_type/user_id are all nullable at the DB
-  // level, so a row missing one can't be placed or attributed — skip it
-  // rather than render a bean or feed item with bogus data.
+  // cafe_id/rating/entry_type/user_id are all nullable at the DB level, so
+  // a row missing one can't be placed or attributed — skip it rather than
+  // render a bean or feed item with bogus data.
   const mappedEntries: EntryWithCafe[] = [];
   for (const row of entries) {
-    if (!row.cafes || !row.clubs || row.club_id === null || row.rating === null || row.user_id === null) {
-      continue;
-    }
+    if (!row.cafes || row.rating === null || row.user_id === null) continue;
+    const clubs = (row.entry_clubs ?? [])
+      .map((ec) => ec.clubs)
+      .filter((c): c is ClubOption => c !== null);
+    // "All clubs" shows club activity, not personal-only entries — My Map
+    // is where those live. A specific club only shows entries actually
+    // shared to it.
+    if (club === "all" && clubs.length === 0) continue;
+    if (club !== "all" && club !== "mine" && !clubs.some((c) => c.id === club)) continue;
+
     const author = authorsById.get(row.user_id);
     mappedEntries.push({
       id: row.id,
-      clubId: row.club_id,
-      clubName: row.clubs.name,
+      clubs,
       entryType: row.entry_type === "pastry" ? "pastry" : "coffee",
       itemName: row.item_name,
       rating: row.rating,
@@ -139,12 +156,17 @@ export async function getFilteredActivity(
 
   const mappedWishlist: WishlistWithCafe[] = [];
   for (const row of wishlistItems) {
-    if (!row.cafes || !row.clubs || row.club_id === null || row.user_id === null) continue;
+    if (!row.cafes || row.user_id === null) continue;
+    const clubs = (row.wishlist_item_clubs ?? [])
+      .map((wc) => wc.clubs)
+      .filter((c): c is ClubOption => c !== null);
+    if (club === "all" && clubs.length === 0) continue;
+    if (club !== "all" && club !== "mine" && !clubs.some((c) => c.id === club)) continue;
+
     const author = authorsById.get(row.user_id);
     mappedWishlist.push({
       id: row.id,
-      clubId: row.club_id,
-      clubName: row.clubs.name,
+      clubs,
       note: row.note,
       createdAt: row.created_at,
       authorId: row.user_id,

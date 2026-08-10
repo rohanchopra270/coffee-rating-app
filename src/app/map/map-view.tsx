@@ -229,6 +229,9 @@ export function MapView({
 
       <div className="absolute inset-x-0 top-0 z-[1000] flex flex-col gap-2 p-3">
         <div className="flex flex-wrap items-center gap-2">
+          <Chip active={filters.club === "mine"} onClick={() => updateFilters({ club: "mine" })}>
+            My Map
+          </Chip>
           <Chip active={filters.club === "all"} onClick={() => updateFilters({ club: "all" })}>
             All clubs
           </Chip>

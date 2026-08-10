@@ -11,6 +11,8 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.15"
   }
@@ -105,7 +107,6 @@ export type Database = {
       entries: {
         Row: {
           cafe_id: string | null
-          club_id: string | null
           comment: string | null
           created_at: string
           entry_type: string | null
@@ -118,7 +119,6 @@ export type Database = {
         }
         Insert: {
           cafe_id?: string | null
-          club_id?: string | null
           comment?: string | null
           created_at?: string
           entry_type?: string | null
@@ -131,7 +131,6 @@ export type Database = {
         }
         Update: {
           cafe_id?: string | null
-          club_id?: string | null
           comment?: string | null
           created_at?: string
           entry_type?: string | null
@@ -150,11 +149,37 @@ export type Database = {
             referencedRelation: "cafes"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      entry_clubs: {
+        Row: {
+          club_id: string
+          created_at: string
+          entry_id: string
+        }
+        Insert: {
+          club_id: string
+          created_at?: string
+          entry_id: string
+        }
+        Update: {
+          club_id?: string
+          created_at?: string
+          entry_id?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "entries_club_id_fkey"
+            foreignKeyName: "entry_clubs_club_id_fkey"
             columns: ["club_id"]
             isOneToOne: false
             referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entry_clubs_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
             referencedColumns: ["id"]
           },
         ]
@@ -189,10 +214,42 @@ export type Database = {
         }
         Relationships: []
       }
+      wishlist_item_clubs: {
+        Row: {
+          club_id: string
+          created_at: string
+          wishlist_item_id: string
+        }
+        Insert: {
+          club_id: string
+          created_at?: string
+          wishlist_item_id: string
+        }
+        Update: {
+          club_id?: string
+          created_at?: string
+          wishlist_item_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wishlist_item_clubs_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wishlist_item_clubs_wishlist_item_id_fkey"
+            columns: ["wishlist_item_id"]
+            isOneToOne: false
+            referencedRelation: "wishlist_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wishlist_items: {
         Row: {
           cafe_id: string | null
-          club_id: string | null
           created_at: string
           id: string
           note: string | null
@@ -200,7 +257,6 @@ export type Database = {
         }
         Insert: {
           cafe_id?: string | null
-          club_id?: string | null
           created_at?: string
           id?: string
           note?: string | null
@@ -208,7 +264,6 @@ export type Database = {
         }
         Update: {
           cafe_id?: string | null
-          club_id?: string | null
           created_at?: string
           id?: string
           note?: string | null
@@ -222,13 +277,6 @@ export type Database = {
             referencedRelation: "cafes"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "wishlist_items_club_id_fkey"
-            columns: ["club_id"]
-            isOneToOne: false
-            referencedRelation: "clubs"
-            referencedColumns: ["id"]
-          },
         ]
       }
     }
@@ -236,6 +284,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_view_entry: { Args: { p_entry_id: string }; Returns: boolean }
+      can_view_wishlist_item: {
+        Args: { p_wishlist_item_id: string }
+        Returns: boolean
+      }
       create_club: {
         Args: { p_name: string }
         Returns: {
@@ -252,6 +305,54 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_entry: {
+        Args: {
+          p_cafe_id: string
+          p_club_ids: string[]
+          p_comment: string
+          p_entry_type: string
+          p_item_name: string
+          p_logged_date: string
+          p_photo_url: string
+          p_rating: number
+        }
+        Returns: {
+          cafe_id: string | null
+          comment: string | null
+          created_at: string
+          entry_type: string | null
+          id: string
+          item_name: string
+          logged_date: string
+          photo_url: string | null
+          rating: number | null
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_wishlist_item: {
+        Args: { p_cafe_id: string; p_club_ids: string[]; p_note: string }
+        Returns: {
+          cafe_id: string | null
+          created_at: string
+          id: string
+          note: string | null
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "wishlist_items"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      is_club_member: { Args: { p_club_id: string }; Returns: boolean }
+      is_club_owner: { Args: { p_club_id: string }; Returns: boolean }
       join_club: {
         Args: { p_invite_code: string }
         Returns: {
@@ -267,6 +368,11 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      owns_entry: { Args: { p_entry_id: string }; Returns: boolean }
+      owns_wishlist_item: {
+        Args: { p_wishlist_item_id: string }
+        Returns: boolean
       }
       regenerate_invite_code: {
         Args: { p_club_id: string }
@@ -375,6 +481,40 @@ export type TablesUpdate<
       }
       ? U
       : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {

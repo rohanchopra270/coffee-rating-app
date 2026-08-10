@@ -6,6 +6,7 @@ import { Chip } from "@/components/chip";
 import { PeriodPicker } from "@/components/period-picker";
 import { RatingDial } from "@/components/rating-dial";
 import { RatingTypeFilter, type EntryTypeFilter } from "@/components/rating-type-filter";
+import { ShareTargetPicker } from "@/components/share-target-picker";
 import { periodLabel, type PeriodFilter } from "@/lib/period-filter";
 
 export function DialHarness() {
@@ -61,6 +62,20 @@ export function PeriodHarness() {
       <h2>PeriodPicker</h2>
       <PeriodPicker value={period} onChange={setPeriod} />
       <output data-testid="period-label">{periodLabel(period)}</output>
+    </section>
+  );
+}
+
+export function ShareTargetHarness() {
+  const clubs = [
+    { id: "club-a", name: "Club A" },
+    { id: "club-b", name: "Club B" },
+  ];
+  const [selected, setSelected] = useState<string[]>([]);
+  return (
+    <section data-testid="share-target-section">
+      <h2>ShareTargetPicker</h2>
+      <ShareTargetPicker clubs={clubs} selected={selected} onChange={setSelected} />
     </section>
   );
 }

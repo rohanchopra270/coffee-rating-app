@@ -21,7 +21,9 @@ export default async function MapPage({
 }) {
   const params = await searchParams;
   const filters = {
-    club: params.club ?? "all",
+    // My Map (the user's own entries, shared or not) is the opening view —
+    // spec #map "My Map is the default, opening view of the Map tab".
+    club: params.club ?? "mine",
     minRating: Number(params.minRating ?? 1),
     maxRating: Number(params.maxRating ?? 10),
     type: (params.type ?? "all") as "all" | "coffee" | "pastry",
@@ -35,7 +37,7 @@ export default async function MapPage({
   } = await supabase.auth.getUser();
 
   const clubs = await getUserClubs(supabase, user!.id);
-  const { entries, wishlist } = await getFilteredActivity(supabase, filters);
+  const { entries, wishlist } = await getFilteredActivity(supabase, user!.id, filters);
 
   const beans = new Map<string, CafeBean>();
   const getBean = (cafe: { id: string; name: string; lat: number; lng: number }) => {
@@ -50,7 +52,7 @@ export default async function MapPage({
   for (const e of entries) {
     getBean(e.cafe).entries.push({
       id: e.id,
-      clubId: e.clubId,
+      clubs: e.clubs,
       entryType: e.entryType,
       itemName: e.itemName,
       rating: e.rating,
@@ -63,7 +65,7 @@ export default async function MapPage({
   for (const w of wishlist) {
     getBean(w.cafe).wishlist.push({
       id: w.id,
-      clubId: w.clubId,
+      clubs: w.clubs,
       note: w.note,
       authorName: w.authorName,
     });

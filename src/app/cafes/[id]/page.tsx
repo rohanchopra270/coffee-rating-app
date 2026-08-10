@@ -7,13 +7,32 @@ import { ratingColor } from "@/lib/rating-color";
 import { relativeTime } from "@/lib/relative-time";
 import { createClient } from "@/lib/supabase/server";
 
+// Empty clubs = a personal-only entry, visible here only because the
+// viewer is its author — show "My Map" rather than no attribution at all.
+// A shared entry may carry several club pills at once (spec #map "My Map").
+function ShareBadges({ clubs }: { clubs: { id: string; name: string }[] }) {
+  if (clubs.length === 0) {
+    return <span className="rounded-full bg-surface-sunken px-2 py-0.5">My Map</span>;
+  }
+  return (
+    <>
+      {clubs.map((c) => (
+        <span key={c.id} className="rounded-full bg-surface-sunken px-2 py-0.5">
+          {c.name}
+        </span>
+      ))}
+    </>
+  );
+}
+
 export default async function CafeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
 
-  // RLS scopes both of these to clubs the current user belongs to, so a
-  // cafe with entries logged elsewhere just shows fewer entries here — it
-  // never leaks another club's activity.
+  // RLS scopes both of these to the current user's own entries plus
+  // whatever's been shared to a club they belong to, so a cafe with
+  // personal or other-club entries just shows fewer of them here — it
+  // never leaks someone else's personal My Map or another club's activity.
   const { data: cafe } = await supabase
     .from("cafes")
     .select("id, name, address, lat, lng")
@@ -24,14 +43,14 @@ export default async function CafeDetailPage({ params }: { params: Promise<{ id:
   const { data: entryRows } = await supabase
     .from("entries")
     .select(
-      "id, entry_type, item_name, rating, comment, photo_url, logged_date, created_at, user_id, clubs(name)",
+      "id, entry_type, item_name, rating, comment, photo_url, logged_date, created_at, user_id, entry_clubs(clubs(id, name))",
     )
     .eq("cafe_id", id)
     .order("logged_date", { ascending: false });
 
   const { data: wishlistRows } = await supabase
     .from("wishlist_items")
-    .select("id, note, created_at, user_id, clubs(name)")
+    .select("id, note, created_at, user_id, wishlist_item_clubs(clubs(id, name))")
     .eq("cafe_id", id);
 
   const entries = (entryRows ?? []).filter((e) => e.rating !== null && e.user_id !== null);
@@ -100,6 +119,9 @@ export default async function CafeDetailPage({ params }: { params: Promise<{ id:
             {entries.map((e) => {
               const author = e.user_id ? authorsById.get(e.user_id) : undefined;
               const photoUrl = e.photo_url ? (photoUrlByPath.get(e.photo_url) ?? null) : null;
+              const clubs = (e.entry_clubs ?? [])
+                .map((ec) => ec.clubs)
+                .filter((c): c is { id: string; name: string } => c !== null);
               return (
                 <div
                   key={e.id}
@@ -146,7 +168,7 @@ export default async function CafeDetailPage({ params }: { params: Promise<{ id:
                       )}
                       <span>{author?.display_name ?? "Unknown"}</span>
                       <span>·</span>
-                      <span className="rounded-full bg-surface-sunken px-2 py-0.5">{e.clubs?.name}</span>
+                      <ShareBadges clubs={clubs} />
                       <span>·</span>
                       <span>{e.logged_date}</span>
                       <span>·</span>
@@ -164,11 +186,18 @@ export default async function CafeDetailPage({ params }: { params: Promise<{ id:
             <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Wishlist notes</h2>
             {wishlistItems.map((w) => {
               const author = w.user_id ? authorsById.get(w.user_id) : undefined;
+              const clubs = (w.wishlist_item_clubs ?? [])
+                .map((wc) => wc.clubs)
+                .filter((c): c is { id: string; name: string } => c !== null);
               return (
-                <p key={w.id} className="text-sm text-muted">
-                  <span className="font-medium text-foreground">{author?.display_name ?? "Unknown"}</span>
-                  {w.note ? `: "${w.note}"` : " added this to the wishlist"}
-                  <span className="ml-1.5 rounded-full bg-surface-sunken px-2 py-0.5 text-xs">{w.clubs?.name}</span>
+                <p key={w.id} className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+                  <span>
+                    <span className="font-medium text-foreground">{author?.display_name ?? "Unknown"}</span>
+                    {w.note ? `: "${w.note}"` : " added this to the wishlist"}
+                  </span>
+                  <span className="text-xs">
+                    <ShareBadges clubs={clubs} />
+                  </span>
                 </p>
               );
             })}

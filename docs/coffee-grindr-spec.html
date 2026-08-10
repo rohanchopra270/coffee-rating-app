@@ -310,15 +310,17 @@
       <h2>Product summary</h2>
       <p>
         Coffee Grindr is a map-based journal for logging coffees and pastries at real cafes.
-        Users belong to one or more <strong>Coffee Clubs</strong> — small private groups (e.g. "me and my partner",
-        "Bristol coffee crew") — and everything logged is shared within the club it was logged to.
+        Every entry always lands on the author's own <strong>My Map</strong> — a personal collection that exists
+        with or without a club. Users may also belong to one or more <strong>Coffee Clubs</strong> — small private
+        groups (e.g. "me and my partner", "Bristol coffee crew") — and can additionally share any entry to
+        zero, one, several, or all of their clubs at the moment they log it.
         The core loop: find a cafe on the map, snap a photo, rate it on a 1–10 arc dial, add a comment,
-        and it's saved to a shared collection visible to your club.
+        choose who to share it with, and it's saved to My Map (and any clubs chosen).
       </p>
       <div class="card-grid">
         <div class="card">
           <h4>Core object</h4>
-          <p>An entry: one photo, one rating, one comment, tied to a cafe and a club.</p>
+          <p>An entry: one photo, one rating, one comment, tied to a cafe and its author, shared to zero or more clubs.</p>
         </div>
         <div class="card">
           <h4>Core surface</h4>
@@ -326,7 +328,7 @@
         </div>
         <div class="card">
           <h4>Core social unit</h4>
-          <p>The Coffee Club — a group whose members see each other's entries and wishlist.</p>
+          <p>The Coffee Club — a group whose members see each other's entries and wishlist items shared to it.</p>
         </div>
       </div>
     </section>
@@ -486,7 +488,7 @@
 
     <section id="schema">
       <h2>Data schema</h2>
-      <p>Cafes are global reference data — a location exists once regardless of who's rated it. Entries and wishlist items are scoped to exactly one Coffee Club.</p>
+      <p>Cafes are global reference data — a location exists once regardless of who's rated it. Entries and wishlist items belong to their author and are additionally shared to zero or more Coffee Clubs via a join table — zero clubs is a personal, My-Map-only entry.</p>
 <pre><code>-- Coffee Clubs: private groups of users
 clubs
   id            uuid primary key
@@ -513,12 +515,11 @@ cafes
   created_by    uuid references auth.users
   created_at    timestamptz default now()
 
--- Entries: coffee or pastry, always club-scoped
+-- Entries: coffee or pastry, always on the author's own My Map
 entries
   id            uuid primary key
   cafe_id       uuid references cafes
   user_id       uuid references auth.users
-  club_id       uuid references clubs
   entry_type    text check (entry_type in ('coffee','pastry'))
   item_name     text not null
   rating        integer check (rating between 1 and 10)
@@ -527,14 +528,27 @@ entries
   logged_date   date default current_date   -- editable/backdatable
   created_at    timestamptz default now()   -- fixed system timestamp
 
--- Wishlist: cafes you want to try, club-scoped, no rating/date
+-- Which clubs an entry is additionally shared to — zero rows for a
+-- personal-only entry, one row per club otherwise
+entry_clubs
+  entry_id      uuid references entries
+  club_id       uuid references clubs
+  created_at    timestamptz default now()
+  primary key (entry_id, club_id)
+
+-- Wishlist: cafes you want to try, no rating/date, same share model as entries
 wishlist_items
   id            uuid primary key
   cafe_id       uuid references cafes
   user_id       uuid references auth.users
-  club_id       uuid references clubs
   note          text                 -- e.g. "recommended by Sam"
   created_at    timestamptz default now()
+
+wishlist_item_clubs
+  wishlist_item_id  uuid references wishlist_items
+  club_id           uuid references clubs
+  created_at        timestamptz default now()
+  primary key (wishlist_item_id, club_id)
 
 -- Profiles: personalization layer on top of auth.users
 profiles
@@ -546,11 +560,12 @@ profiles
   go_to_order   text                 -- optional, e.g. "oat cortado"
   created_at    timestamptz default now()
 </code></pre>
+      <p>Entries and wishlist items are created through <code>create_entry(...)</code> / <code>create_wishlist_item(...)</code> — SECURITY DEFINER functions that insert the row and its share rows in one transaction (a plain client-side insert into the base table followed by a second insert into the join table has no atomicity between them). Each takes a <code>club_ids</code> array; an empty array is a personal-only entry.</p>
     </section>
 
     <section id="rls">
       <h2>Access rules (Row Level Security)</h2>
-      <p>The whole social model reduces to one rule, applied per table: <em>a user may read or write a row if they're a member of the club it belongs to.</em></p>
+      <p>Every entry/wishlist item is visible to its own author always (that's My Map), and additionally to any member of a club it's been shared to. Sharing itself is a separate grant on the join tables, checked independently from the base row's own read/write policy.</p>
 <pre><code>-- club_members: a user can see other members of clubs they belong to
 select: exists (
   select 1 from club_members m
@@ -558,18 +573,27 @@ select: exists (
     and m.user_id = auth.uid()
 )
 
--- entries: readable by any member of the entry's club
-select: exists (
-  select 1 from club_members m
-  where m.club_id = entries.club_id
-    and m.user_id = auth.uid()
-)
--- writable only by the entry's own author
+-- entries: visible to the author, or to a member of any club it's shared to
+select: entries.user_id = auth.uid()
+  or exists (
+    select 1 from entry_clubs ec
+    where ec.entry_id = entries.id
+      and is_club_member(ec.club_id)
+  )
+-- writable only by the entry's own author — sharing is a separate grant,
+-- not part of this policy (see entry_clubs below)
 insert/update/delete: entries.user_id = auth.uid()
-  and exists (select 1 from club_members m
-              where m.club_id = entries.club_id and m.user_id = auth.uid())
 
--- wishlist_items: same pattern as entries
+-- entry_clubs: the entry's author sees every club they shared it to; a
+-- club member sees only the share row targeting their own club, never
+-- learning the entry was ALSO shared to a club they don't belong to
+select: owns_entry(entry_id) or is_club_member(club_id)
+-- only the entry's own author may share it, and only into a club they
+-- actually belong to
+insert/delete: owns_entry(entry_id) and is_club_member(club_id)
+
+-- wishlist_items / wishlist_item_clubs: same pattern as
+-- entries / entry_clubs
 
 -- cafes: globally readable by any authenticated user
 select: auth.role() = 'authenticated'
@@ -581,6 +605,7 @@ select: auth.role() = 'authenticated'
 -- writable only by the profile's own owner
 insert/update: profiles.id = auth.uid()
 </code></pre>
+      <p><code>is_club_member</code>, <code>owns_entry</code>, and <code>owns_wishlist_item</code> are all SECURITY DEFINER helper functions, not literal subqueries — a policy on table A that subqueries table B, whose own policy subqueries table A back, is mutual recursion and fails the same way the original single-table cycle did (Postgres error 42P17; see the RLS recursion fix in the codebase's migration history). The SECURITY DEFINER wrapper bypasses RLS for the query inside it, breaking the cycle.</p>
     </section>
 
     <section id="clubs">
@@ -606,7 +631,7 @@ insert/update: profiles.id = auth.uid()
       <h2>Map</h2>
       <ul>
         <li><strong>On open:</strong> requests GPS permission and centers on the user's current location. If denied, falls back to the user's <code>home_city</code> from their profile if set; otherwise falls back to a fixed default location.</li>
-        <li><strong>Club selector:</strong> a prominent chip row at the top of the screen — <code>All clubs</code> (default, merged) plus one chip per club the user belongs to. Tapping a chip filters beans to that club instantly.</li>
+        <li><strong>Club selector:</strong> a prominent chip row at the top of the screen — <strong><code>My Map</code></strong> (default, opening view — every entry the user has personally logged, shared or not), <code>All clubs</code> (merged activity across every club the user belongs to), plus one chip per individual club. Tapping a chip filters beans instantly.</li>
         <li><strong>Jump-to-city search:</strong> a separate search bar (distinct from cafe search) lets the user fly the map camera to any city, for browsing beans elsewhere</li>
         <li><strong>Bean rendering:</strong> see <a href="#beans">Bean &amp; dial system</a> for color ramp, wishlist styling, and the photo orbit behavior</li>
       </ul>
@@ -637,7 +662,7 @@ insert/update: profiles.id = auth.uid()
         <li><strong>Rate it.</strong> Arc dial, 1–10.</li>
         <li><strong>Set the date.</strong> Defaults to today; editable/backdatable. (Wishlist items skip this step entirely — see Wishlist.)</li>
         <li><strong>Add a comment.</strong></li>
-        <li><strong>Choose the club</strong> this entry is shared to — only shown if the user belongs to more than one club.</li>
+        <li><strong>Choose who to share it with.</strong> Always saved to the author's own My Map. Additionally shareable to zero, one, several, or all of the user's clubs, chosen at save time — only shown if the user belongs to at least one club.</li>
         <li><strong>Save.</strong> The cafe's bean updates on the map immediately, and the entry appears in the feed.</li>
       </ol>
     </section>
@@ -646,9 +671,9 @@ insert/update: profiles.id = auth.uid()
       <h2>Wishlist</h2>
       <ul>
         <li>A wishlist item marks a cafe the user wants to try — no rating, no photo, no logged date</li>
-        <li>Just a note (e.g. "recommended by Sam") and which club it's shared to</li>
+        <li>Just a note (e.g. "recommended by Sam") and the same share-target choice as a rated entry (My Map only, or shared to one/several/all clubs)</li>
         <li>Shown on the map as a hollow stone bean, and in the feed as a lightweight update ("Sam added [cafe] to the wishlist")</li>
-        <li>Visible to all members of that club, attributed to whoever added it</li>
+        <li>Visible to the author on My Map always, and additionally to all members of any club it's shared to, attributed to whoever added it</li>
         <li>A wishlist bean's detail view offers a <strong>"log a coffee here"</strong> action that opens the standard add-entry flow against the same cafe — once an entry exists, the bean becomes a rated bean</li>
       </ul>
     </section>
@@ -695,9 +720,9 @@ insert/update: profiles.id = auth.uid()
         <tr><td>1</td><td>Map <span style="color:#8a897f;">(default)</span></td><td>Map</td><td>Merged/filterable beans, GPS init, jump-to-city search, photo orbit, "+ add coffee"</td></tr>
         <tr><td>2</td><td>Find cafe</td><td>Map</td><td>Search or manual bean-drop, editable name</td></tr>
         <tr><td>3</td><td>Add entry — type &amp; photo</td><td>Map</td><td>Coffee/pastry choice, camera capture</td></tr>
-        <tr><td>4</td><td>Add entry — rate it</td><td>Map</td><td>Item name, date, arc dial, comment, club selector</td></tr>
+        <tr><td>4</td><td>Add entry — rate it</td><td>Map</td><td>Item name, date, arc dial, comment, share-target picker (My Map / clubs)</td></tr>
         <tr><td>5</td><td>Saved confirmation</td><td>Map</td><td>Toast + new/updated bean on map</td></tr>
-        <tr><td>6</td><td>Feed</td><td>Feed</td><td>Cross-club activity list</td></tr>
+        <tr><td>6</td><td>Feed</td><td>Feed</td><td>My Map / all-clubs / per-club activity list</td></tr>
         <tr><td>7</td><td>Cafe detail</td><td>Map / Feed</td><td>All entries at a cafe, grouped by club; wishlist "log a coffee here" action</td></tr>
         <tr><td>8</td><td>Profile</td><td>Profile</td><td>Personal stats, recent entries</td></tr>
         <tr><td>9</td><td>Club management</td><td>Profile</td><td>Create/join a club, invite link, member list</td></tr>

@@ -27,7 +27,7 @@ const BEANS: CafeBean[] = [
     entries: [
       {
         id: "e1",
-        clubId: "club-a",
+        clubs: [{ id: "club-a", name: "Club A" }],
         entryType: "coffee",
         itemName: "Flat white",
         rating: 9,
@@ -38,7 +38,7 @@ const BEANS: CafeBean[] = [
       },
       {
         id: "e1b",
-        clubId: "club-a",
+        clubs: [{ id: "club-a", name: "Club A" }],
         entryType: "pastry",
         itemName: "Croissant",
         rating: 8,
@@ -49,7 +49,7 @@ const BEANS: CafeBean[] = [
       },
       {
         id: "e1c",
-        clubId: "club-a",
+        clubs: [{ id: "club-a", name: "Club A" }],
         entryType: "coffee",
         itemName: "Cortado",
         rating: 7,
@@ -60,7 +60,7 @@ const BEANS: CafeBean[] = [
       },
       {
         id: "e1d",
-        clubId: "club-a",
+        clubs: [{ id: "club-a", name: "Club A" }],
         entryType: "pastry",
         itemName: "Almond croissant",
         rating: 6,
@@ -81,7 +81,7 @@ const BEANS: CafeBean[] = [
     entries: [
       {
         id: "e2",
-        clubId: "club-a",
+        clubs: [{ id: "club-a", name: "Club A" }],
         entryType: "pastry",
         itemName: "Croissant",
         rating: 2,
@@ -100,7 +100,7 @@ const BEANS: CafeBean[] = [
     lng: -0.09,
     avgRating: null,
     entries: [],
-    wishlist: [{ id: "w1", clubId: "club-a", note: "recommended by Sam", authorName: "Sam" }],
+    wishlist: [{ id: "w1", clubs: [{ id: "club-a", name: "Club A" }], note: "recommended by Sam", authorName: "Sam" }],
   },
 ];
 

@@ -1,6 +1,13 @@
 import { notFound } from "next/navigation";
 import { EntryFeedItem, WishlistFeedItem } from "../feed/feed-item";
-import { AvatarHarness, ChipHarness, DialHarness, FilterHarness, PeriodHarness } from "./harness-client";
+import {
+  AvatarHarness,
+  ChipHarness,
+  DialHarness,
+  FilterHarness,
+  PeriodHarness,
+  ShareTargetHarness,
+} from "./harness-client";
 import { MapHarness } from "./map-harness";
 
 // Test-only route: mounts the real client components in isolation so the
@@ -15,8 +22,11 @@ export const dynamic = "force-dynamic";
 
 const ENTRY = {
   id: "e1",
-  clubId: "club-a",
-  clubName: "Club A",
+  // Shared to two clubs at once, exercising the multi-club badge row.
+  clubs: [
+    { id: "club-a", name: "Club A" },
+    { id: "club-b", name: "Club B" },
+  ],
   entryType: "coffee" as const,
   itemName: "Flat white",
   rating: 9,
@@ -32,8 +42,8 @@ const ENTRY = {
 
 const WISH = {
   id: "w1",
-  clubId: "club-a",
-  clubName: "Club A",
+  // Personal-only (My Map, not shared to any club) — exercises that badge.
+  clubs: [],
   note: "recommended by Sam",
   createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
   authorId: "bbbbbbbb-0000-4000-8000-000000000002",
@@ -52,6 +62,7 @@ export default function HarnessPage() {
       <ChipHarness />
       <FilterHarness />
       <PeriodHarness />
+      <ShareTargetHarness />
       <AvatarHarness />
       <section data-testid="feed-section">
         <h2>Feed items</h2>

@@ -20,7 +20,9 @@ export default async function FeedPage({
 }) {
   const params = await searchParams;
   const filters = {
-    club: params.club ?? "all",
+    // Mirrors the Map tab's default — spec #map/#feed "shares the same
+    // filter state".
+    club: params.club ?? "mine",
     minRating: Number(params.minRating ?? 1),
     maxRating: Number(params.maxRating ?? 10),
     type: (params.type ?? "all") as "all" | "coffee" | "pastry",
@@ -33,7 +35,7 @@ export default async function FeedPage({
   } = await supabase.auth.getUser();
 
   const clubs = await getUserClubs(supabase, user!.id);
-  const { entries, wishlist } = await getFilteredActivity(supabase, filters);
+  const { entries, wishlist } = await getFilteredActivity(supabase, user!.id, filters);
 
   type FeedRow =
     | { kind: "entry"; createdAt: string; key: string }
