@@ -46,8 +46,11 @@ function beanIcon(bean: CafeBean) {
       ${
         label
           ? // pointer-events:none so the score overlay doesn't swallow taps
-            // meant for the bean underneath it.
-            `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#FBFAF7;pointer-events:none;">${label}</span>`
+            // meant for the bean underneath it. Black rather than the cream
+            // #FBFAF7 used elsewhere for on-color text: this label sits
+            // directly over the white crema-swirl path above, and two white
+            // elements stacked were unreadable.
+            `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#2C2C2A;pointer-events:none;">${label}</span>`
           : ""
       }
     </div>
@@ -279,8 +282,8 @@ export function MapView({
           wrapper sidesteps percentage resolution entirely. */}
       <MapContainer center={center ?? DEFAULT_CENTER} zoom={13} className="absolute inset-0" scrollWheelZoom>
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
         />
         <FlyTo target={center} />
         <FlyTo target={flyTarget} />

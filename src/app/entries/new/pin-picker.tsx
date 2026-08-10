@@ -47,8 +47,8 @@ export function PinPicker({
       <div className="h-64 w-full overflow-hidden rounded-2xl border border-border">
         <MapContainer center={center} zoom={14} className="h-full w-full">
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
           />
           <ClickCapture onPick={(lat, lng) => setPicked([lat, lng])} />
           {picked && <Marker position={picked} icon={pinIcon()} />}
