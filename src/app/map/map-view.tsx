@@ -10,6 +10,7 @@ import { Chip } from "@/components/chip";
 import { PlusIcon } from "@/components/icons";
 import { PeriodPicker } from "@/components/period-picker";
 import { RatingTypeFilter } from "@/components/rating-type-filter";
+import { beansBounds, beansKey } from "@/lib/map-bounds";
 import { periodToParams } from "@/lib/period-filter";
 import { ratingColor } from "@/lib/rating-color";
 import type { CafeBean, ClubOption, EntrySummary, MapFilters } from "./types";
@@ -103,6 +104,34 @@ function FlyTo({ target }: { target: [number, number] | null }) {
     if (target) map.flyTo(target, 14);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
+  return null;
+}
+
+// Frame the map on whatever beans are currently shown.
+//
+// This is what guarantees your entries are on screen. Previously the
+// viewport came only from GPS, then a geocode of home_city, then a
+// hardcoded London default — so a denied location permission or a failed
+// geocode left the map over London while the beans sat in Bristol. Because
+// the two cities share a latitude and differ only in longitude, that looked
+// like a working map with no entries on it rather than like an error.
+//
+// Re-runs when the *set* of beans changes (i.e. the filter changed), so
+// switching chips re-frames rather than stranding you over the last view's
+// area — but not on unrelated re-renders, which would fight panning.
+function FitToBeans({ beans }: { beans: CafeBean[] }) {
+  const map = useMap();
+  const key = beansKey(beans.map((b) => b.cafeId));
+
+  useEffect(() => {
+    const bounds = beansBounds(beans.map((b) => ({ lat: b.lat, lng: b.lng })));
+    if (!bounds) return;
+    // maxZoom stops a single bean (or several at one cafe) slamming to
+    // maximum zoom, where you lose all sense of where you are.
+    map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
   return null;
 }
 
@@ -228,8 +257,22 @@ export function MapView({
 
   const showOrbit = zoom >= ORBIT_ZOOM_THRESHOLD;
 
+  // MapContainer reads `center` once, at mount, and ignores later changes —
+  // only FitToBeans/FlyTo move it afterwards. Seeding it from the beans (which
+  // arrive as server props, so they're available immediately) means the very
+  // first painted frame is already over the user's entries, instead of
+  // showing London for however long geolocation takes to resolve.
+  const initialCenter: [number, number] = beans.length
+    ? [beans[0].lat, beans[0].lng]
+    : (center ?? DEFAULT_CENTER);
+
   return (
-    <div className="relative flex-1">
+    // data-zoom mirrors Leaflet's live zoom into the DOM. The photo orbit is
+    // zoom-gated, and its browser tests previously assumed the map started at
+    // a fixed zoom — an assumption that silently broke the moment the
+    // viewport started being fitted to the beans. Reading the real value
+    // keeps those tests honest about what the map is actually doing.
+    <div className="relative flex-1" data-zoom={zoom}>
       {showSavedToast && (
         <div className="absolute inset-x-0 top-3 z-[1100] flex justify-center">
           <div className="rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background shadow-lg">
@@ -306,7 +349,7 @@ export function MapView({
           chips and search field, so taps meant for the map landed on +/−
           instead. */}
       <MapContainer
-        center={center ?? DEFAULT_CENTER}
+        center={initialCenter}
         zoom={13}
         className="absolute inset-0"
         scrollWheelZoom
@@ -317,7 +360,14 @@ export function MapView({
           url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
         />
         <ZoomControl position="bottomleft" />
-        <FlyTo target={center} />
+        {/* Priority order matters. Beans win: if there's anything to show,
+            the viewport frames it. GPS/home-city only decide the view when
+            there are no beans to frame — otherwise a slow location fix
+            would drag the map off the user's entries seconds after load.
+            An explicit jump-to-city search always wins, since that's the
+            user asking to go somewhere. */}
+        <FitToBeans beans={beans} />
+        {beans.length === 0 && <FlyTo target={center} />}
         <FlyTo target={flyTarget} />
         <ZoomWatcher onZoom={setZoom} />
         <LongPressToDropBean

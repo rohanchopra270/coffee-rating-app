@@ -78,6 +78,29 @@ test.describe("map", () => {
     expect((await shortcut.textContent())?.trim()).toBe("");
   });
 
+  // The failure this guards against was invisible rather than loud: the map
+  // framed a hardcoded London default while the beans sat in Bristol. Same
+  // latitude, ~170km of longitude apart — so the map rendered a perfectly
+  // normal street view with every bean off-screen, which reads as "my
+  // entries disappeared" rather than as a broken map.
+  test("frames the beans in view rather than a default city", async ({ page }) => {
+    await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 15_000 });
+    const markers = page.locator(".leaflet-marker-icon");
+    await expect(markers).toHaveCount(3);
+
+    const container = (await page.locator(".leaflet-container").boundingBox())!;
+    const count = await markers.count();
+    for (let i = 0; i < count; i++) {
+      const box = (await markers.nth(i).boundingBox())!;
+      const cx = box.x + box.width / 2;
+      const cy = box.y + box.height / 2;
+      expect(cx).toBeGreaterThanOrEqual(container.x);
+      expect(cx).toBeLessThanOrEqual(container.x + container.width);
+      expect(cy).toBeGreaterThanOrEqual(container.y);
+      expect(cy).toBeLessThanOrEqual(container.y + container.height);
+    }
+  });
+
   // Spec #map "My Map": the user's personal collection sits alongside "All"
   // and each individual club as its own filter chip. The middle chip is
   // "All", not "All clubs" — it includes personal entries too, so naming it
@@ -113,20 +136,33 @@ test.describe("map", () => {
   // photo thumbnails above it, overflow beyond 3 collapses into a "+N" badge.
   // The harness's high-rated cafe has 4 photo entries for exactly this.
   test.describe("photo orbit", () => {
+    const ORBIT_ZOOM_THRESHOLD = 15;
+
+    const currentZoom = async (page: import("@playwright/test").Page) =>
+      Number(await page.getByTestId("map-section").locator("[data-zoom]").getAttribute("data-zoom"));
+
+    // Double-click until the map is actually past the threshold, rather than
+    // assuming a fixed starting zoom. The map now fits itself to the beans on
+    // load, so the starting zoom depends on how far apart the fixtures are —
+    // a hardcoded click count silently stopped short the moment that changed.
     async function zoomInPastThreshold(page: import("@playwright/test").Page) {
-      const container = page.locator(".leaflet-container");
-      const box = (await container.boundingBox())!;
-      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      // Starts at zoom 13; the threshold is 15. Each double-click zooms in
-      // one level, centred on the click point.
-      await page.mouse.dblclick(center.x, center.y);
-      await page.waitForTimeout(500);
-      await page.mouse.dblclick(center.x, center.y);
-      await page.waitForTimeout(500);
+      const box = (await page.locator(".leaflet-container").boundingBox())!;
+      const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+      for (let i = 0; i < 12; i++) {
+        if ((await currentZoom(page)) >= ORBIT_ZOOM_THRESHOLD) return;
+        await page.mouse.dblclick(centre.x, centre.y);
+        await page.waitForTimeout(400);
+      }
+      expect(await currentZoom(page)).toBeGreaterThanOrEqual(ORBIT_ZOOM_THRESHOLD);
     }
 
     test("no orbit thumbnails below the zoom threshold", async ({ page }) => {
       await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 15_000 });
+      // Assert the precondition explicitly: if fixtures ever cluster tightly
+      // enough that fit-to-beans lands past the threshold, this test would
+      // otherwise "pass" while proving nothing.
+      expect(await currentZoom(page)).toBeLessThan(ORBIT_ZOOM_THRESHOLD);
       await expect(page.locator(".leaflet-marker-icon img")).toHaveCount(0);
     });
 

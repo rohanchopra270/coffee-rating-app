@@ -14,6 +14,11 @@ const MapView = dynamic(() => import("../map/map-view").then((m) => m.MapView), 
 const PHOTO =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
+// Deliberately Bristol, not London. These fixtures used to sit on the exact
+// coordinates of MapView's DEFAULT_CENTER, so the map framed them correctly
+// even when the viewport logic was ignoring the beans entirely — the tests
+// passed while real users in Bristol saw an empty London map. Fixture data
+// that coincides with a fallback can only ever hide a bug.
 const BEANS: CafeBean[] = [
   {
     // 4 photo entries pre-sorted by rating desc, matching how the real Map
@@ -21,8 +26,8 @@ const BEANS: CafeBean[] = [
     // 4th collapses to +N" and the coffee/pastry type badge on each.
     cafeId: "cafe-high",
     name: "High Rated Cafe",
-    lat: 51.5074,
-    lng: -0.1278,
+    lat: 51.4641,
+    lng: -2.5894,
     avgRating: 9,
     entries: [
       {
@@ -75,8 +80,8 @@ const BEANS: CafeBean[] = [
   {
     cafeId: "cafe-low",
     name: "Low Rated Cafe",
-    lat: 51.522,
-    lng: -0.165,
+    lat: 51.4780,
+    lng: -2.6200,
     avgRating: 2,
     entries: [
       {
@@ -96,8 +101,8 @@ const BEANS: CafeBean[] = [
   {
     cafeId: "cafe-wish",
     name: "Wishlist Cafe",
-    lat: 51.493,
-    lng: -0.09,
+    lat: 51.4500,
+    lng: -2.5600,
     avgRating: null,
     entries: [],
     wishlist: [{ id: "w1", clubs: [{ id: "club-a", name: "Club A" }], note: "recommended by Sam", authorName: "Sam" }],
