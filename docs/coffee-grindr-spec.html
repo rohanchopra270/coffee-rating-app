@@ -613,9 +613,8 @@ insert/update: profiles.id = auth.uid()
       <ul>
         <li>A user can belong to <strong>multiple clubs</strong> at once</li>
         <li>Joining is via a <strong>shareable invite link or code</strong>; the club owner can regenerate it if it leaks</li>
-        <li>Cafes are global, but <strong>entries and wishlist items belong to exactly one club</strong>, chosen at the moment of logging</li>
-        <li>If a user is in only one club, the club selector is skipped entirely during logging — no added friction for the common case</li>
-        <li>If in multiple clubs, the entry flow shows a club selector defaulting to the most recently used club</li>
+        <li>Cafes are global; entries and wishlist items belong to their author's own My Map and are additionally shared to zero, one, several, or all of the user's clubs, chosen at the moment of logging — see <a href="#entry-flow">Add entry flow</a></li>
+        <li>If a user is in no club at all, the share-target picker is skipped during logging — the entry just saves to My Map, no added friction for the common case</li>
       </ul>
 
       <h3>Create or join — entry points</h3>
@@ -625,6 +624,15 @@ insert/update: profiles.id = auth.uid()
         <li><strong>Profile tab:</strong> a "Create a new club" button sits above the invite-code field, alongside the list of clubs the user already belongs to</li>
       </ul>
       <p>The screen itself offers two paths: <strong>create a new club</strong> (name it, get a shareable invite code) or <strong>join an existing one</strong> (enter an invite code).</p>
+
+      <h3>Club card heading bar</h3>
+      <p>Each club a user belongs to is shown as a card with a heading bar of at-a-glance stats:</p>
+      <ul>
+        <li><strong>Est. date</strong> — the club's <code>created_at</code>, formatted "Est. Aug 2026"</li>
+        <li><strong>Member count</strong>, and every member is shown as a chip linking to a read-only view of their profile (name, avatar, bio, go-to order, home city — not their personal activity)</li>
+        <li><strong>Coffees logged</strong> and <strong>on wishlist</strong> — counts of every entry/wishlist item shared to this club by any member. Both are links, not plain numbers: tapping either opens that club's full history in the same chronological, feed-styled list Map/Feed already use (most recent first)</li>
+      </ul>
+      <p>Profile's own "cafes logged" / "on wishlist" stat tiles are the personal equivalent — each links to the same feed-styled list, scoped to the user's own entries/wishlist regardless of share status.</p>
     </section>
 
     <section id="map">

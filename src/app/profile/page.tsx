@@ -67,14 +67,17 @@ export default async function ProfilePage() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-surface-sunken p-4 text-center">
+          {/* Same chronological, feed-styled list Map/Feed/Clubs already
+              use — these tiles are the personal equivalent of a club's
+              "coffees logged" / "on wishlist" links. */}
+          <Link href="/profile/entries" className="rounded-2xl bg-surface-sunken p-4 text-center hover:bg-border">
             <p className="text-2xl font-semibold text-foreground">{cafesLoggedCount}</p>
             <p className="text-xs text-muted">cafes logged</p>
-          </div>
-          <div className="rounded-2xl bg-surface-sunken p-4 text-center">
+          </Link>
+          <Link href="/profile/wishlist" className="rounded-2xl bg-surface-sunken p-4 text-center hover:bg-border">
             <p className="text-2xl font-semibold text-foreground">{wishlistCount ?? 0}</p>
             <p className="text-xs text-muted">on wishlist</p>
-          </div>
+          </Link>
         </div>
 
         {profile?.go_to_order && (

@@ -65,6 +65,29 @@ export default async function ClubsPage({
     membersByClub.set(row.club_id, list);
   }
 
+  // Counts for the heading bar: every entry/wishlist item shared to a club,
+  // from any member — not just the viewer's own. entry_clubs_select grants
+  // this to any fellow member (is_club_member(club_id)), same policy that
+  // lets getFilteredActivity resolve a specific-club view.
+  const { data: entryShareRows } = clubIds.length
+    ? await supabase.from("entry_clubs").select("club_id").in("club_id", clubIds)
+    : { data: [] };
+  const { data: wishlistShareRows } = clubIds.length
+    ? await supabase.from("wishlist_item_clubs").select("club_id").in("club_id", clubIds)
+    : { data: [] };
+
+  const entryCountByClub = new Map<string, number>();
+  for (const row of entryShareRows ?? []) {
+    entryCountByClub.set(row.club_id, (entryCountByClub.get(row.club_id) ?? 0) + 1);
+  }
+  const wishlistCountByClub = new Map<string, number>();
+  for (const row of wishlistShareRows ?? []) {
+    wishlistCountByClub.set(row.club_id, (wishlistCountByClub.get(row.club_id) ?? 0) + 1);
+  }
+
+  const estLabel = (createdAt: string) =>
+    new Date(createdAt).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <AppHeader />
@@ -88,45 +111,77 @@ export default async function ClubsPage({
               You&apos;re not in a club yet — create or join one below.
             </p>
           )}
-          {clubs.map((club) => (
-            <Card key={club.id} className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-foreground">{club.name}</span>
-                <span className="rounded-full bg-surface-sunken px-3 py-1 text-xs font-medium text-foreground">
-                  {club.role}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <code className="rounded-lg border border-border bg-surface-sunken px-3 py-1.5 text-sm text-foreground">
-                  {club.invite_code}
-                </code>
-                <CopyButton value={club.invite_code ?? ""} />
-              </div>
-
-              {club.role === "owner" && (
-                <form action={regenerateInviteCode}>
-                  <input type="hidden" name="club_id" value={club.id} />
-                  <Button type="submit" variant="secondary" className="text-xs">
-                    Regenerate code
-                  </Button>
-                </form>
-              )}
-
-              <div className="flex flex-wrap gap-2">
-                {(membersByClub.get(club.id) ?? []).map((m) => (
-                  <span
-                    key={m.userId}
-                    className="flex items-center gap-1.5 rounded-full bg-surface-sunken py-1 pl-1 pr-3 text-xs text-foreground"
-                  >
-                    <Avatar userId={m.userId} name={m.displayName} avatarUrl={m.avatarUrl} size={18} />
-                    {m.displayName}
-                    {m.role === "owner" ? " · owner" : ""}
+          {clubs.map((club) => {
+            const memberCount = (membersByClub.get(club.id) ?? []).length;
+            const entryCount = entryCountByClub.get(club.id) ?? 0;
+            const wishlistCount = wishlistCountByClub.get(club.id) ?? 0;
+            return (
+              <Card key={club.id} className="flex flex-col gap-3">
+                {/* Heading bar: name + est. date, role badge, and the three
+                    at-a-glance stats. Coffees logged / on wishlist are links
+                    rather than plain numbers — they open the same
+                    chronological, feed-styled list either screen already
+                    uses, scoped to this club's shares. */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-col">
+                    <span className="font-medium text-foreground">{club.name}</span>
+                    <span className="text-xs text-muted">Est. {estLabel(club.created_at)}</span>
+                  </div>
+                  <span className="rounded-full bg-surface-sunken px-3 py-1 text-xs font-medium text-foreground">
+                    {club.role}
                   </span>
-                ))}
-              </div>
-            </Card>
-          ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <span className="text-muted">
+                    {memberCount} member{memberCount === 1 ? "" : "s"}
+                  </span>
+                  <Link
+                    href={`/clubs/${club.id}/entries`}
+                    className="font-medium text-foreground underline underline-offset-2"
+                  >
+                    {entryCount} coffee{entryCount === 1 ? "" : "s"} logged
+                  </Link>
+                  <Link
+                    href={`/clubs/${club.id}/wishlist`}
+                    className="font-medium text-foreground underline underline-offset-2"
+                  >
+                    {wishlistCount} on wishlist
+                  </Link>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <code className="rounded-lg border border-border bg-surface-sunken px-3 py-1.5 text-sm text-foreground">
+                    {club.invite_code}
+                  </code>
+                  <CopyButton value={club.invite_code ?? ""} />
+                </div>
+
+                {club.role === "owner" && (
+                  <form action={regenerateInviteCode}>
+                    <input type="hidden" name="club_id" value={club.id} />
+                    <Button type="submit" variant="secondary" className="text-xs">
+                      Regenerate code
+                    </Button>
+                  </form>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  {(membersByClub.get(club.id) ?? []).map((m) => (
+                    <Link
+                      key={m.userId}
+                      href={`/profile/${m.userId}`}
+                      className="flex items-center gap-1.5 rounded-full bg-surface-sunken py-1 pl-1 pr-3 text-xs text-foreground hover:bg-border"
+                    >
+                      <Avatar userId={m.userId} name={m.displayName} avatarUrl={m.avatarUrl} size={18} />
+                      {m.displayName}
+                      {m.role === "owner" ? " · owner" : ""}
+                    </Link>
+                  ))}
+                </div>
+              </Card>
+            );
+          })}
         </section>
 
         <section className="grid gap-6 sm:grid-cols-2">

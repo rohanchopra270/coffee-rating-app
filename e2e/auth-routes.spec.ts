@@ -21,7 +21,18 @@ test.describe("unauthenticated routes", () => {
   });
 
   test("protected routes redirect to login", async ({ page }) => {
-    for (const path of ["/", "/feed", "/profile", "/clubs", "/entries/new"]) {
+    for (const path of [
+      "/",
+      "/feed",
+      "/profile",
+      "/profile/entries",
+      "/profile/wishlist",
+      "/profile/00000000-0000-4000-8000-000000000000",
+      "/clubs",
+      "/clubs/00000000-0000-4000-8000-000000000000/entries",
+      "/clubs/00000000-0000-4000-8000-000000000000/wishlist",
+      "/entries/new",
+    ]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/login$/);
     }
