@@ -12,7 +12,7 @@ export default async function LoginPage({
   const { error } = await searchParams;
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
+    <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
       <Card className="w-full max-w-sm">
         <h1 className="text-xl font-semibold text-foreground">Log in</h1>
         <p className="mt-1 text-sm text-muted">Welcome back to Coffee Grindr.</p>

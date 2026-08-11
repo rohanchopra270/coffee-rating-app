@@ -47,6 +47,19 @@ export type ActivityFilters = {
   period: PeriodFilter;
 };
 
+// Does a row with these club shares belong in the given club view?
+//
+// Pulled out as a pure function because the interesting case is the one that
+// shipped broken: "all" used to drop rows with no shares, so anything logged
+// with the default "My Map only" share target vanished from every view except
+// My Map — including wishlist items, which are personal by default. Both
+// "all" and "mine" are deliberately total here; only a specific club id
+// narrows. ("mine" is additionally narrowed to the author at query level.)
+export function matchesClubFilter(sharedClubIds: string[], filter: string): boolean {
+  if (filter === "all" || filter === "mine") return true;
+  return sharedClubIds.includes(filter);
+}
+
 export async function getUserClubs(supabase: Supabase, userId: string): Promise<ClubOption[]> {
   const { data } = await supabase
     .from("club_members")
@@ -130,11 +143,7 @@ export async function getFilteredActivity(
     const clubs = (row.entry_clubs ?? [])
       .map((ec) => ec.clubs)
       .filter((c): c is ClubOption => c !== null);
-    // "All clubs" shows club activity, not personal-only entries — My Map
-    // is where those live. A specific club only shows entries actually
-    // shared to it.
-    if (club === "all" && clubs.length === 0) continue;
-    if (club !== "all" && club !== "mine" && !clubs.some((c) => c.id === club)) continue;
+    if (!matchesClubFilter(clubs.map((c) => c.id), club)) continue;
 
     const author = authorsById.get(row.user_id);
     mappedEntries.push({
@@ -160,8 +169,7 @@ export async function getFilteredActivity(
     const clubs = (row.wishlist_item_clubs ?? [])
       .map((wc) => wc.clubs)
       .filter((c): c is ClubOption => c !== null);
-    if (club === "all" && clubs.length === 0) continue;
-    if (club !== "all" && club !== "mine" && !clubs.some((c) => c.id === club)) continue;
+    if (!matchesClubFilter(clubs.map((c) => c.id), club)) continue;
 
     const author = authorsById.get(row.user_id);
     mappedWishlist.push({

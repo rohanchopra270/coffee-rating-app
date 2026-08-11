@@ -5,7 +5,7 @@ import L from "leaflet";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from "react-leaflet";
 import { Chip } from "@/components/chip";
 import { PlusIcon } from "@/components/icons";
 import { PeriodPicker } from "@/components/period-picker";
@@ -114,6 +114,17 @@ function ZoomWatcher({ onZoom }: { onZoom: (zoom: number) => void }) {
     onZoom(map.getZoom());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  return null;
+}
+
+// Long-press anywhere on the map to drop a bean there (spec #entry-flow
+// "locate the cafe"). Leaflet raises `contextmenu` for both a desktop
+// right-click and a touch long-press, so one handler covers both. A plain
+// `click` would fire on every pan-end tap and hijack the map completely.
+function LongPressToDropBean({ onDrop }: { onDrop: (lat: number, lng: number) => void }) {
+  useMapEvents({
+    contextmenu: (e) => onDrop(e.latlng.lat, e.latlng.lng),
+  });
   return null;
 }
 
@@ -232,8 +243,10 @@ export function MapView({
           <Chip active={filters.club === "mine"} onClick={() => updateFilters({ club: "mine" })}>
             My Map
           </Chip>
+          {/* "All", not "All clubs": it now includes personal My Map entries
+              too, so labelling it by clubs would misdescribe the set. */}
           <Chip active={filters.club === "all"} onClick={() => updateFilters({ club: "all" })}>
-            All clubs
+            All
           </Chip>
           {clubs.map((c) => (
             <Chip key={c.id} active={filters.club === c.id} onClick={() => updateFilters({ club: c.id })}>
@@ -256,13 +269,18 @@ export function MapView({
           </button>
         </div>
 
-        <form onSubmit={handleCitySearch} className="flex gap-2">
+        <form onSubmit={handleCitySearch} className="flex items-center gap-2">
           <input
             value={citySearch}
             onChange={(e) => setCitySearch(e.target.value)}
             placeholder="Jump to a city…"
             className="w-full max-w-xs rounded-full border border-border bg-surface px-4 py-1.5 text-sm text-foreground shadow-sm focus:outline-none"
           />
+          {/* Long-press is invisible without a prompt; this is the only cue
+              that the gesture exists. */}
+          <span className="hidden rounded-full bg-surface/90 px-2.5 py-1 text-[11px] text-muted shadow-sm sm:inline">
+            Long-press the map to drop a bean
+          </span>
         </form>
 
         {filtersOpen && (
@@ -283,14 +301,28 @@ export function MapView({
           percentage height does not resolve and Leaflet collapses to ~18px —
           an invisible map. Absolute positioning against the `relative`
           wrapper sidesteps percentage resolution entirely. */}
-      <MapContainer center={center ?? DEFAULT_CENTER} zoom={13} className="absolute inset-0" scrollWheelZoom>
+      {/* zoomControl={false} + an explicit bottom-left ZoomControl: Leaflet
+          puts its default control at top-left, directly underneath the club
+          chips and search field, so taps meant for the map landed on +/−
+          instead. */}
+      <MapContainer
+        center={center ?? DEFAULT_CENTER}
+        zoom={13}
+        className="absolute inset-0"
+        scrollWheelZoom
+        zoomControl={false}
+      >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
           url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
         />
+        <ZoomControl position="bottomleft" />
         <FlyTo target={center} />
         <FlyTo target={flyTarget} />
         <ZoomWatcher onZoom={setZoom} />
+        <LongPressToDropBean
+          onDrop={(lat, lng) => router.push(`/entries/new?lat=${lat}&lng=${lng}`)}
+        />
 
         {here && <Marker position={here} icon={hereIcon()} interactive={false} />}
 

@@ -34,8 +34,9 @@ export function FeedFilters({ clubs, filters }: { clubs: ClubOption[]; filters: 
         <Chip active={filters.club === "mine"} onClick={() => update({ club: "mine" })}>
           My Map
         </Chip>
+        {/* "All" includes personal My Map entries — see map-view.tsx. */}
         <Chip active={filters.club === "all"} onClick={() => update({ club: "all" })}>
-          All clubs
+          All
         </Chip>
         {clubs.map((c) => (
           <Chip key={c.id} active={filters.club === c.id} onClick={() => update({ club: c.id })}>

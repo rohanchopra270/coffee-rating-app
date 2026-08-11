@@ -36,12 +36,14 @@ type InitialCafe = { id: string; name: string; lat: number; lng: number; address
 export function EntryWizard({
   clubs,
   initialCafe,
+  droppedPin,
 }: {
   clubs: ClubOption[];
   initialCafe?: InitialCafe | null;
+  droppedPin?: { lat: number; lng: number } | null;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>(initialCafe ? "confirm" : "find");
+  const [step, setStep] = useState<Step>(initialCafe || droppedPin ? "confirm" : "find");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -53,18 +55,24 @@ export function EntryWizard({
   const [showPinPicker, setShowPinPicker] = useState(false);
 
   // confirm
-  const [candidate, setCandidate] = useState<Candidate | null>(
-    initialCafe
-      ? {
-          source: "existing",
-          id: initialCafe.id,
-          name: initialCafe.name,
-          lat: initialCafe.lat,
-          lng: initialCafe.lng,
-          address: initialCafe.address,
-        }
-      : null,
-  );
+  const [candidate, setCandidate] = useState<Candidate | null>(() => {
+    if (initialCafe) {
+      return {
+        source: "existing",
+        id: initialCafe.id,
+        name: initialCafe.name,
+        lat: initialCafe.lat,
+        lng: initialCafe.lng,
+        address: initialCafe.address,
+      };
+    }
+    // Long-pressed straight onto a spot on the Map — same shape as the
+    // in-wizard pin picker produces, so the rest of the flow is unchanged.
+    if (droppedPin) {
+      return { source: "manual", name: "", lat: droppedPin.lat, lng: droppedPin.lng, address: null };
+    }
+    return null;
+  });
   const [cafeName, setCafeName] = useState(initialCafe?.name ?? "");
   const [cafe, setCafe] = useState<{ id: string; name: string } | null>(null);
 
@@ -173,7 +181,12 @@ export function EntryWizard({
 
   const handlePhotoChange = (file: File | null) => {
     setPhotoFile(file);
-    setPhotoPreview(file ? URL.createObjectURL(file) : null);
+    setPhotoPreview((prev) => {
+      // Object URLs pin the whole blob in memory until revoked, and swapping
+      // photos on a phone can churn through several multi-MB images.
+      if (prev) URL.revokeObjectURL(prev);
+      return file ? URL.createObjectURL(file) : null;
+    });
   };
 
   const handleSaveEntry = async () => {
@@ -373,21 +386,54 @@ export function EntryWizard({
               required
             />
           </div>
+          {/* Two separate inputs rather than one. `capture` is a demand, not
+              a hint: a single input carrying it opens the camera directly on
+              mobile and never offers the photo library, so an already-taken
+              photo could not be uploaded at all. The library input omits
+              `capture` entirely. */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="photo" className="text-sm font-medium text-foreground">
-              Photo
-            </label>
-            <input
-              id="photo"
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={(e) => handlePhotoChange(e.target.files?.[0] ?? null)}
-              className="text-sm text-muted"
-            />
+            <span className="text-sm font-medium text-foreground">Photo</span>
+            <div className="flex gap-2">
+              <label
+                htmlFor="photo-camera"
+                className="flex-1 cursor-pointer rounded-xl bg-surface-sunken px-4 py-2.5 text-center text-sm font-medium text-foreground"
+              >
+                Take photo
+              </label>
+              <input
+                id="photo-camera"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(e) => handlePhotoChange(e.target.files?.[0] ?? null)}
+                className="sr-only"
+              />
+              <label
+                htmlFor="photo-library"
+                className="flex-1 cursor-pointer rounded-xl bg-surface-sunken px-4 py-2.5 text-center text-sm font-medium text-foreground"
+              >
+                Upload photo
+              </label>
+              <input
+                id="photo-library"
+                type="file"
+                accept="image/*"
+                onChange={(e) => handlePhotoChange(e.target.files?.[0] ?? null)}
+                className="sr-only"
+              />
+            </div>
             {photoPreview && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={photoPreview} alt="Preview" className="mt-2 h-40 w-full rounded-xl object-cover" />
+              <div className="relative mt-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photoPreview} alt="Preview" className="h-40 w-full rounded-xl object-cover" />
+                <button
+                  type="button"
+                  onClick={() => handlePhotoChange(null)}
+                  className="absolute right-2 top-2 rounded-full bg-foreground/80 px-3 py-1 text-xs font-medium text-background"
+                >
+                  Remove
+                </button>
+              </div>
             )}
           </div>
           {error && <p className="text-sm text-rust">{error}</p>}

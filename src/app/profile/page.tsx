@@ -50,9 +50,9 @@ export default async function ProfilePage() {
   const clubs = await getUserClubs(supabase, user!.id);
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <AppHeader />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 overflow-y-auto p-4">
+      <main className="mx-auto flex w-full min-h-0 max-w-2xl flex-1 flex-col gap-8 overflow-y-auto p-4">
         <div className="flex items-center gap-4">
           <Avatar
             userId={user!.id}

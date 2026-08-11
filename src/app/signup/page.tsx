@@ -13,7 +13,7 @@ export default async function SignupPage({
 
   if (sent) {
     return (
-      <main className="flex flex-1 items-center justify-center p-6">
+      <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
         <Card className="w-full max-w-sm text-center">
           <h1 className="text-xl font-semibold text-foreground">Check your email</h1>
           <p className="mt-2 text-sm text-muted">
@@ -25,7 +25,7 @@ export default async function SignupPage({
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
+    <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
       <Card className="w-full max-w-sm">
         <h1 className="text-xl font-semibold text-foreground">Create an account</h1>
         <p className="mt-1 text-sm text-muted">Join Coffee Grindr to start logging coffees.</p>

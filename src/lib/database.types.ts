@@ -374,6 +374,52 @@ export type Database = {
         Args: { p_wishlist_item_id: string }
         Returns: boolean
       }
+      update_entry: {
+        Args: {
+          p_club_ids: string[]
+          p_comment: string
+          p_entry_id: string
+          p_entry_type: string
+          p_item_name: string
+          p_logged_date: string
+          p_photo_url: string
+          p_rating: number
+        }
+        Returns: {
+          cafe_id: string | null
+          comment: string | null
+          created_at: string
+          entry_type: string | null
+          id: string
+          item_name: string
+          logged_date: string
+          photo_url: string | null
+          rating: number | null
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_wishlist_item: {
+        Args: { p_club_ids: string[]; p_note: string; p_wishlist_item_id: string }
+        Returns: {
+          cafe_id: string | null
+          created_at: string
+          id: string
+          note: string | null
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "wishlist_items"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       regenerate_invite_code: {
         Args: { p_club_id: string }
         Returns: {

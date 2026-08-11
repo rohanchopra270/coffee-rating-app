@@ -50,11 +50,11 @@ export default async function FeedPage({
   const wishlistById = new Map(wishlist.map((w) => [w.id, w]));
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <AppHeader />
       <FeedFilters clubs={clubs} filters={filters} />
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {order.length === 0 && <p className="p-6 text-center text-sm text-muted">Nothing here yet.</p>}
         <ul className="flex flex-col divide-y divide-border">
           {order.map((row) => {

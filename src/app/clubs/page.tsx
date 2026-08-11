@@ -66,9 +66,9 @@ export default async function ClubsPage({
   }
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <AppHeader />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 p-6">
+      <main className="mx-auto flex w-full min-h-0 max-w-2xl flex-1 flex-col gap-8 overflow-y-auto p-6">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-semibold text-foreground">Coffee Clubs</h1>
           <Link href="/" className="text-sm text-muted underline underline-offset-2">

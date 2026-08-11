@@ -78,14 +78,24 @@ test.describe("map", () => {
     expect((await shortcut.textContent())?.trim()).toBe("");
   });
 
-  // Spec #map "My Map": the user's personal collection sits alongside "All
-  // clubs" and each individual club as its own filter chip.
-  test("filter row offers My Map alongside All clubs and per-club chips", async ({ page }) => {
+  // Spec #map "My Map": the user's personal collection sits alongside "All"
+  // and each individual club as its own filter chip. The middle chip is
+  // "All", not "All clubs" — it includes personal entries too, so naming it
+  // after clubs would misdescribe the set.
+  test("filter row offers My Map alongside All and per-club chips", async ({ page }) => {
     const section = page.getByTestId("map-section");
-    await expect(section.getByRole("button", { name: "My Map" })).toBeVisible();
-    await expect(section.getByRole("button", { name: "All clubs" })).toBeVisible();
-    await expect(section.getByRole("button", { name: "Club A" })).toBeVisible();
-    await expect(section.getByRole("button", { name: "Club B" })).toBeVisible();
+    await expect(section.getByRole("button", { name: "My Map", exact: true })).toBeVisible();
+    await expect(section.getByRole("button", { name: "All", exact: true })).toBeVisible();
+    await expect(section.getByRole("button", { name: "Club A", exact: true })).toBeVisible();
+    await expect(section.getByRole("button", { name: "Club B", exact: true })).toBeVisible();
+  });
+
+  // Leaflet's default zoom control sits top-left, underneath the club chips
+  // and the jump-to-city field, where it swallowed taps meant for the map.
+  test("zoom control is moved out from under the top filter overlay", async ({ page }) => {
+    await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".leaflet-top.leaflet-left .leaflet-control-zoom")).toHaveCount(0);
+    await expect(page.locator(".leaflet-bottom.leaflet-left .leaflet-control-zoom")).toBeVisible();
   });
 
   test("clicking a club filter chip updates the URL's club param", async ({ page }) => {

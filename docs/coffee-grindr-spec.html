@@ -631,7 +631,8 @@ insert/update: profiles.id = auth.uid()
       <h2>Map</h2>
       <ul>
         <li><strong>On open:</strong> requests GPS permission and centers on the user's current location. If denied, falls back to the user's <code>home_city</code> from their profile if set; otherwise falls back to a fixed default location.</li>
-        <li><strong>Club selector:</strong> a prominent chip row at the top of the screen — <strong><code>My Map</code></strong> (default, opening view — every entry the user has personally logged, shared or not), <code>All clubs</code> (merged activity across every club the user belongs to), plus one chip per individual club. Tapping a chip filters beans instantly.</li>
+        <li><strong>Club selector:</strong> a prominent chip row at the top of the screen — <strong><code>My Map</code></strong> (default, opening view — every entry the user has personally logged, shared or not), <code>All</code> (everything visible to the user: their own entries <em>plus</em> all club activity), plus one chip per individual club. Tapping a chip filters beans instantly. <code>All</code> is deliberately a superset and never hides a row — an earlier version excluded entries with no club shares, which made anything logged with the default "My Map only" target vanish from every view but My Map.</li>
+        <li><strong>Drop a bean directly:</strong> long-press anywhere on the map (or right-click on desktop) to start an entry at that spot, skipping cafe search.</li>
         <li><strong>Jump-to-city search:</strong> a separate search bar (distinct from cafe search) lets the user fly the map camera to any city, for browsing beans elsewhere</li>
         <li><strong>Bean rendering:</strong> see <a href="#beans">Bean &amp; dial system</a> for color ramp, wishlist styling, and the photo orbit behavior</li>
       </ul>
@@ -657,7 +658,7 @@ insert/update: profiles.id = auth.uid()
         <li><strong>Confirm/edit the cafe name.</strong> Always editable, even for search results — corrects bad map data or sets the name the group actually uses. Edits apply to the global cafe record, visible everywhere.</li>
         <li><strong>Choose what to do with it.</strong> Two options: <em>Log a coffee now</em> (continues to the full entry flow below) or <em>Add to wishlist</em> (branches to the lighter-weight wishlist flow — see <a href="#wishlist">Wishlist</a>).</li>
         <li><strong>Choose entry type.</strong> Coffee or pastry — each gets its own rating, photo, and comment.</li>
-        <li><strong>Take or upload a photo.</strong></li>
+        <li><strong>Take or upload a photo.</strong> Two distinct actions — <em>Take photo</em> opens the camera, <em>Upload photo</em> opens the existing photo library. A single input carrying <code>capture</code> only ever offers the camera, so an already-taken photo could not be uploaded at all.</li>
         <li><strong>Name the item.</strong> Free text (e.g. "flat white", "almond croissant").</li>
         <li><strong>Rate it.</strong> Arc dial, 1–10.</li>
         <li><strong>Set the date.</strong> Defaults to today; editable/backdatable. (Wishlist items skip this step entirely — see Wishlist.)</li>
@@ -665,6 +666,14 @@ insert/update: profiles.id = auth.uid()
         <li><strong>Choose who to share it with.</strong> Always saved to the author's own My Map. Additionally shareable to zero, one, several, or all of the user's clubs, chosen at save time — only shown if the user belongs to at least one club.</li>
         <li><strong>Save.</strong> The cafe's bean updates on the map immediately, and the entry appears in the feed.</li>
       </ol>
+
+      <h3>Editing and deleting</h3>
+      <ul>
+        <li>An entry's author — and only its author — gets an <strong>Edit</strong> link on it in the cafe detail view. Fellow club members can read the entry but never change it.</li>
+        <li>The edit screen reopens every field: type, item name, rating, date, comment, photo (replace or remove), and the share targets. Changing shares <strong>replaces</strong> the set rather than adding to it, so an entry can be pulled back to My Map only.</li>
+        <li><strong>Delete</strong> lives on the same screen behind a confirmation step. Deleting removes the entry's photo from storage and its club shares along with it.</li>
+        <li>Wishlist items have no edit screen — a note is small enough that removing and re-adding is simpler — but their author can <strong>Remove</strong> them from the cafe detail view.</li>
+      </ul>
     </section>
 
     <section id="wishlist">

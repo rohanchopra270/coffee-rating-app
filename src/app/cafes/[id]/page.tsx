@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ratingColor } from "@/lib/rating-color";
 import { relativeTime } from "@/lib/relative-time";
 import { createClient } from "@/lib/supabase/server";
+import { DeleteWishlistButton } from "./wishlist-actions";
 
 // Empty clubs = a personal-only entry, visible here only because the
 // viewer is its author — show "My Map" rather than no attribution at all.
@@ -28,6 +29,9 @@ function ShareBadges({ clubs }: { clubs: { id: string; name: string }[] }) {
 export default async function CafeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   // RLS scopes both of these to the current user's own entries plus
   // whatever's been shared to a club they belong to, so a cafe with
@@ -82,9 +86,9 @@ export default async function CafeDetailPage({ params }: { params: Promise<{ id:
     : null;
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <AppHeader />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4">
+      <main className="mx-auto flex w-full min-h-0 max-w-2xl flex-1 flex-col gap-6 overflow-y-auto p-4">
         <div>
           <Link href="/" className="text-xs text-muted underline">
             Back to map
@@ -173,6 +177,20 @@ export default async function CafeDetailPage({ params }: { params: Promise<{ id:
                       <span>{e.logged_date}</span>
                       <span>·</span>
                       <span>{relativeTime(e.created_at)}</span>
+                      {/* Only the author can edit or delete (enforced by RLS
+                          and re-checked on the edit page); showing the link
+                          to anyone else would just lead to a 404. */}
+                      {user && e.user_id === user.id && (
+                        <>
+                          <span>·</span>
+                          <Link
+                            href={`/entries/${e.id}/edit`}
+                            className="font-medium text-foreground underline underline-offset-2"
+                          >
+                            Edit
+                          </Link>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -198,6 +216,7 @@ export default async function CafeDetailPage({ params }: { params: Promise<{ id:
                   <span className="text-xs">
                     <ShareBadges clubs={clubs} />
                   </span>
+                  {user && w.user_id === user.id && <DeleteWishlistButton itemId={w.id} />}
                 </p>
               );
             })}
