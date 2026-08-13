@@ -28,6 +28,8 @@ test.describe("unauthenticated routes", () => {
       "/profile/entries",
       "/profile/wishlist",
       "/profile/00000000-0000-4000-8000-000000000000",
+      "/profile/00000000-0000-4000-8000-000000000000/entries",
+      "/profile/00000000-0000-4000-8000-000000000000/wishlist",
       "/clubs",
       "/clubs/00000000-0000-4000-8000-000000000000/entries",
       "/clubs/00000000-0000-4000-8000-000000000000/wishlist",

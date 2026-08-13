@@ -630,7 +630,7 @@ insert/update: profiles.id = auth.uid()
       <p>Each club a user belongs to is shown as a card with a heading bar of at-a-glance stats:</p>
       <ul>
         <li><strong>Est. date</strong> — the club's <code>created_at</code>, formatted "Est. Aug 2026"</li>
-        <li><strong>Member count</strong>, and every member is shown as a chip linking to a read-only view of their profile (name, avatar, bio, go-to order, home city — not their personal activity)</li>
+        <li><strong>Member count</strong>, and every member is shown as a chip linking to a read-only view of their profile (name, avatar, bio, go-to order, home city), plus their own "coffees logged"/"on wishlist" stat tiles — clickable, same chronological feed-styled list as everywhere else this pattern appears. These never need a privacy check of their own: entries/wishlist_items RLS already resolves to "the author, or a member of a club it's shared to" regardless of who's asking, so filtering by the member's user_id under the viewer's own session naturally returns only what's mutually shared — never the member's personal My Map entries, never anything shared only to a club the viewer isn't in.</li>
         <li><strong>Coffees logged</strong> and <strong>on wishlist</strong> — counts of every entry/wishlist item shared to this club by any member. Both are links, not plain numbers: tapping either opens that club's full history in the same chronological, feed-styled list Map/Feed already use (most recent first)</li>
       </ul>
       <p>Profile's own "cafes logged" / "on wishlist" stat tiles are the personal equivalent — each links to the same feed-styled list, scoped to the user's own entries/wishlist regardless of share status.</p>

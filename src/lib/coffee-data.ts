@@ -186,3 +186,93 @@ export async function getFilteredActivity(
 
   return { entries: mappedEntries, wishlist: mappedWishlist };
 }
+
+// Everything a specific person has logged that the *caller* is entitled to
+// see — for viewing a club member's activity from their profile.
+//
+// This never needs its own privacy check: entries/wishlist_items RLS already
+// resolves to "the author, or a member of a club it's shared to" regardless
+// of who's asking, so filtering by the subject's user_id under the caller's
+// own session naturally returns exactly the mutually-visible subset — never
+// their personal My Map entries, never anything shared only to a club the
+// caller isn't in. If that ever changed, everything downstream of this
+// function inherits the fix for free.
+//
+// Simpler than getFilteredActivity: one fixed author (so no per-row author
+// lookup, no club-membership filter to apply — RLS already did that part),
+// no rating/type/period filters. Matches "coffees logged"/"on wishlist"
+// elsewhere in showing full unfiltered history, chronological.
+export async function getMemberActivity(
+  supabase: Supabase,
+  memberUserId: string,
+): Promise<{ entries: EntryWithCafe[]; wishlist: WishlistWithCafe[] }> {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name, avatar_url")
+    .eq("id", memberUserId)
+    .maybeSingle();
+  const authorName = profile?.display_name ?? "Unknown";
+  const authorAvatarUrl = profile?.avatar_url ?? null;
+
+  const { data: entryRows } = await supabase
+    .from("entries")
+    .select(
+      "id, entry_type, item_name, rating, comment, photo_url, logged_date, created_at, cafes(id, name, lat, lng), entry_clubs(clubs(id, name))",
+    )
+    .eq("user_id", memberUserId)
+    .order("created_at", { ascending: false });
+
+  const { data: wishlistRows } = await supabase
+    .from("wishlist_items")
+    .select("id, note, created_at, cafes(id, name, lat, lng), wishlist_item_clubs(clubs(id, name))")
+    .eq("user_id", memberUserId)
+    .order("created_at", { ascending: false });
+
+  const entries = entryRows ?? [];
+  const wishlistItems = wishlistRows ?? [];
+
+  const photoPaths = entries.map((e) => e.photo_url).filter((p): p is string => p !== null);
+  const { data: signedUrls } = photoPaths.length
+    ? await supabase.storage.from("entry-photos").createSignedUrls(photoPaths, 3600)
+    : { data: [] };
+  const photoUrlByPath = new Map(
+    (signedUrls ?? []).filter((s) => s.path !== null).map((s) => [s.path as string, s.signedUrl]),
+  );
+
+  const mappedEntries: EntryWithCafe[] = [];
+  for (const row of entries) {
+    if (!row.cafes || row.rating === null) continue;
+    mappedEntries.push({
+      id: row.id,
+      clubs: (row.entry_clubs ?? []).map((ec) => ec.clubs).filter((c): c is ClubOption => c !== null),
+      entryType: row.entry_type === "pastry" ? "pastry" : "coffee",
+      itemName: row.item_name,
+      rating: row.rating,
+      comment: row.comment,
+      photoUrl: row.photo_url ? (photoUrlByPath.get(row.photo_url) ?? null) : null,
+      loggedDate: row.logged_date,
+      createdAt: row.created_at,
+      authorId: memberUserId,
+      authorName,
+      authorAvatarUrl,
+      cafe: row.cafes,
+    });
+  }
+
+  const mappedWishlist: WishlistWithCafe[] = [];
+  for (const row of wishlistItems) {
+    if (!row.cafes) continue;
+    mappedWishlist.push({
+      id: row.id,
+      clubs: (row.wishlist_item_clubs ?? []).map((wc) => wc.clubs).filter((c): c is ClubOption => c !== null),
+      note: row.note,
+      createdAt: row.created_at,
+      authorId: memberUserId,
+      authorName,
+      authorAvatarUrl,
+      cafe: row.cafes,
+    });
+  }
+
+  return { entries: mappedEntries, wishlist: mappedWishlist };
+}
