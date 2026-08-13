@@ -624,6 +624,7 @@ insert/update: profiles.id = auth.uid()
         <li><strong>Profile tab:</strong> a "Create a new club" button sits above the invite-code field, alongside the list of clubs the user already belongs to</li>
       </ul>
       <p>The screen itself offers two paths: <strong>create a new club</strong> (name it, get a shareable invite code) or <strong>join an existing one</strong> (enter an invite code).</p>
+      <p><strong>Club names are unique</strong> (case- and whitespace-insensitive). Attempting a name that's taken returns a plain message — "A club called X already exists. Pick a different name." — rather than silently creating a second club. Both a unique index and an up-front check exist: the check produces the readable message, the index is what actually closes the race between two rapid submissions, which is how three identical clubs once got created seconds apart. Submit buttons also disable themselves while a form is in flight, so a slow response can't be re-submitted by tapping again.</p>
 
       <h3>Club card heading bar</h3>
       <p>Each club a user belongs to is shown as a card with a heading bar of at-a-glance stats:</p>
@@ -662,7 +663,7 @@ insert/update: profiles.id = auth.uid()
     <section id="entry-flow">
       <h2>Add entry flow</h2>
       <ol class="flow-steps">
-        <li><strong>Locate the cafe.</strong> Search by name/address first; if not found, drop a bean manually on the map.</li>
+        <li><strong>Locate the cafe.</strong> Search by name/address first; if not found, drop a bean manually on the map. A place already on the map is <strong>reused, never duplicated</strong> — picking the same search result twice would otherwise create a second cafe at identical coordinates, stacking two beans exactly on top of each other and splitting the venue's average across them. Same-name pins within ~35m, and identical points regardless of name, resolve to the existing cafe.</li>
         <li><strong>Confirm/edit the cafe name.</strong> Always editable, even for search results — corrects bad map data or sets the name the group actually uses. Edits apply to the global cafe record, visible everywhere.</li>
         <li><strong>Choose what to do with it.</strong> Two options: <em>Log a coffee now</em> (continues to the full entry flow below) or <em>Add to wishlist</em> (branches to the lighter-weight wishlist flow — see <a href="#wishlist">Wishlist</a>).</li>
         <li><strong>Choose entry type.</strong> Coffee or pastry — each gets its own rating, photo, and comment.</li>

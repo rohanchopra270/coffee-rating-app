@@ -1,5 +1,6 @@
 "use server";
 
+import { findDuplicateCafe } from "@/lib/cafe-dedupe";
 import { createClient } from "@/lib/supabase/server";
 
 type CafeInput =
@@ -29,6 +30,47 @@ export async function upsertCafe(input: CafeInput): Promise<CafeResult> {
       .from("cafes")
       .update({ name: input.name })
       .eq("id", input.id)
+      .select("id, name, lat, lng")
+      .single();
+    if (error) return { error: error.message };
+    return { cafe: data };
+  }
+
+  // Before inserting, check whether this place is already on the map.
+  //
+  // Picking the same search result twice used to create a second cafe row at
+  // identical coordinates, so the two beans stacked exactly and the newer
+  // rating was invisible — and the venue's average was split across two pins.
+  // Reusing the existing row means one bean showing the true average with
+  // every entry listed under it.
+  //
+  // The bounding box is a coarse pre-filter (~±111m of latitude, widened for
+  // longitude convergence away from the equator); findDuplicateCafe does the
+  // real distance-and-name test on the handful of rows it returns.
+  const latPad = 0.001;
+  const lngPad = latPad / Math.max(Math.cos((input.lat * Math.PI) / 180), 0.01);
+  const { data: nearby } = await supabase
+    .from("cafes")
+    .select("id, name, lat, lng")
+    .gte("lat", input.lat - latPad)
+    .lte("lat", input.lat + latPad)
+    .gte("lng", input.lng - lngPad)
+    .lte("lng", input.lng + lngPad);
+
+  const duplicate = findDuplicateCafe(nearby ?? [], {
+    name: input.name,
+    lat: input.lat,
+    lng: input.lng,
+  });
+
+  if (duplicate) {
+    // Reuse it, but honour the name the user just typed — the confirm step
+    // treats the name field as editable for exactly this reason, and an
+    // existing pick behaves the same way.
+    const { data, error } = await supabase
+      .from("cafes")
+      .update({ name: input.name })
+      .eq("id", duplicate.id)
       .select("id, name, lat, lng")
       .single();
     if (error) return { error: error.message };

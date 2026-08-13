@@ -4,6 +4,7 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { createClub, joinClub, regenerateInviteCode } from "./actions";
 import { CopyButton } from "./copy-button";
@@ -189,16 +190,17 @@ export default async function ClubsPage({
             <h2 className="text-sm font-semibold text-foreground">Create a new club</h2>
             <form action={createClub} className="mt-4 flex flex-col gap-4">
               <Field label="Club name" name="name" required placeholder="e.g. Bristol Coffee Crew" />
-              <Button type="submit">Create club</Button>
+              <SubmitButton pendingLabel="Creating…">Create club</SubmitButton>
             </form>
+            <p className="mt-2 text-xs text-muted">Club names must be unique.</p>
           </Card>
           <Card>
             <h2 className="text-sm font-semibold text-foreground">Join a club</h2>
             <form action={joinClub} className="mt-4 flex flex-col gap-4">
               <Field label="Invite code" name="invite_code" required placeholder="e.g. 3F9A2B7C" />
-              <Button type="submit" variant="secondary">
+              <SubmitButton variant="secondary" pendingLabel="Joining…">
                 Join
-              </Button>
+              </SubmitButton>
             </form>
           </Card>
         </section>
