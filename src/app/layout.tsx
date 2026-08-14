@@ -1,13 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Poppins } from "next/font/google";
 import { ServiceWorkerRegister } from "./sw-register";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Poppins isn't a variable font on Google Fonts, so (unlike Geist before it)
+// the weights actually used app-wide have to be listed explicitly — every
+// weight not requested here is a weight Tailwind's font-* utilities would
+// silently fall back to the browser faking bold/regular instead of loading.
+// Checked via `grep -rohE "font-(thin|...|black)" src/` rather than guessed:
+// the app only ever uses normal/medium/semibold/bold.
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
+// No mono usage anywhere in the app (checked: no `font-mono` class exists in
+// src/) — kept only as the token's fallback value in globals.css, in case
+// something (a future code block, a data table) needs it later.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -47,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${poppins.variable} ${geistMono.variable} h-full antialiased`}
     >
       {/* Fixed-height app shell rather than a growing page: `h-[100dvh]`
           tracks the *dynamic* viewport, so it stays correct as mobile
