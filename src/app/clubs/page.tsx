@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { createClub, joinClub, regenerateInviteCode } from "./actions";
+import { DeleteClubButton, RenameClubForm } from "./club-settings";
 import { CopyButton } from "./copy-button";
 
 export default async function ClubsPage({
@@ -17,9 +18,11 @@ export default async function ClubsPage({
     created?: string;
     joined?: string;
     regenerated?: string;
+    renamed?: string;
+    club_deleted?: string;
   }>;
 }) {
-  const { error, created, joined, regenerated } = await searchParams;
+  const { error, created, joined, regenerated, renamed, club_deleted: clubDeleted } = await searchParams;
   const supabase = await createClient();
 
   const {
@@ -104,6 +107,8 @@ export default async function ClubsPage({
         {created && <p className="text-sm text-moss">Club created.</p>}
         {joined && <p className="text-sm text-moss">You joined the club.</p>}
         {regenerated && <p className="text-sm text-moss">Invite code regenerated.</p>}
+        {renamed && <p className="text-sm text-moss">Club renamed.</p>}
+        {clubDeleted && <p className="text-sm text-moss">Club deleted.</p>}
 
         <section className="flex flex-col gap-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Your clubs</h2>
@@ -124,8 +129,12 @@ export default async function ClubsPage({
                     chronological, feed-styled list either screen already
                     uses, scoped to this club's shares. */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-col">
-                    <span className="font-medium text-foreground">{club.name}</span>
+                  <div className="flex flex-col gap-0.5">
+                    {club.role === "owner" ? (
+                      <RenameClubForm clubId={club.id} name={club.name} />
+                    ) : (
+                      <span className="font-medium text-foreground">{club.name}</span>
+                    )}
                     <span className="text-xs text-muted">Est. {estLabel(club.created_at)}</span>
                   </div>
                   <span className="rounded-full bg-surface-sunken px-3 py-1 text-xs font-medium text-foreground">
@@ -159,12 +168,15 @@ export default async function ClubsPage({
                 </div>
 
                 {club.role === "owner" && (
-                  <form action={regenerateInviteCode}>
-                    <input type="hidden" name="club_id" value={club.id} />
-                    <Button type="submit" variant="secondary" className="text-xs">
-                      Regenerate code
-                    </Button>
-                  </form>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <form action={regenerateInviteCode}>
+                      <input type="hidden" name="club_id" value={club.id} />
+                      <Button type="submit" variant="secondary" className="text-xs">
+                        Regenerate code
+                      </Button>
+                    </form>
+                    <DeleteClubButton clubId={club.id} name={club.name} />
+                  </div>
                 )}
 
                 <div className="flex flex-wrap gap-2">

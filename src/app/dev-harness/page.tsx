@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { DeleteClubButton, RenameClubForm } from "../clubs/club-settings";
 import { EntryFeedItem, WishlistFeedItem } from "../feed/feed-item";
 import WelcomePage from "../welcome/page";
 import {
@@ -71,6 +72,15 @@ export default function HarnessPage() {
           <EntryFeedItem entry={ENTRY} />
           <WishlistFeedItem item={WISH} />
         </ul>
+      </section>
+      {/* Real components, not fixture-rendered markup: exercises the
+          edit/delete toggle interactions (owner-only club settings) without
+          ever submitting the underlying server actions, which need a real
+          session this harness doesn't have. */}
+      <section data-testid="club-settings-section" className="flex flex-col gap-4">
+        <h2>Club settings</h2>
+        <RenameClubForm clubId="club-a" name="Bristol Coffee Crew" />
+        <DeleteClubButton clubId="club-a" name="Bristol Coffee Crew" />
       </section>
       <MapHarness />
       {/* Real page, not fixture-fed like the others: WelcomePage takes no

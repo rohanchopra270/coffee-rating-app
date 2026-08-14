@@ -47,3 +47,30 @@ export async function regenerateInviteCode(formData: FormData) {
 
   redirect("/clubs?regenerated=1");
 }
+
+export async function renameClub(formData: FormData) {
+  const clubId = String(formData.get("club_id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("rename_club", { p_club_id: clubId, p_name: name });
+
+  if (error) {
+    redirect(`/clubs?error=${encodeURIComponent(error.message)}`);
+  }
+
+  redirect("/clubs?renamed=1");
+}
+
+export async function deleteClub(formData: FormData) {
+  const clubId = String(formData.get("club_id") ?? "");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_club", { p_club_id: clubId });
+
+  if (error) {
+    redirect(`/clubs?error=${encodeURIComponent(error.message)}`);
+  }
+
+  redirect("/clubs?club_deleted=1");
+}

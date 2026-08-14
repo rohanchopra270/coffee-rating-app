@@ -354,6 +354,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_club: { Args: { p_club_id: string }; Returns: undefined }
       is_club_member: { Args: { p_club_id: string }; Returns: boolean }
       is_club_owner: { Args: { p_club_id: string }; Returns: boolean }
       join_club: {
@@ -376,6 +377,38 @@ export type Database = {
       owns_wishlist_item: {
         Args: { p_wishlist_item_id: string }
         Returns: boolean
+      }
+      regenerate_invite_code: {
+        Args: { p_club_id: string }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          id: string
+          invite_code: string | null
+          name: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "clubs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      rename_club: {
+        Args: { p_club_id: string; p_name: string }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          id: string
+          invite_code: string | null
+          name: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "clubs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       update_entry: {
         Args: {
@@ -408,7 +441,11 @@ export type Database = {
         }
       }
       update_wishlist_item: {
-        Args: { p_club_ids: string[]; p_note: string; p_wishlist_item_id: string }
+        Args: {
+          p_club_ids: string[]
+          p_note: string
+          p_wishlist_item_id: string
+        }
         Returns: {
           cafe_id: string | null
           created_at: string
@@ -419,22 +456,6 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "wishlist_items"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      regenerate_invite_code: {
-        Args: { p_club_id: string }
-        Returns: {
-          created_at: string
-          created_by: string | null
-          id: string
-          invite_code: string | null
-          name: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "clubs"
           isOneToOne: true
           isSetofReturn: false
         }
