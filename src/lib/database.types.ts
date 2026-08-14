@@ -193,6 +193,7 @@ export type Database = {
           go_to_order: string | null
           home_city: string | null
           id: string
+          welcomed_at: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -202,6 +203,7 @@ export type Database = {
           go_to_order?: string | null
           home_city?: string | null
           id: string
+          welcomed_at?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -211,6 +213,7 @@ export type Database = {
           go_to_order?: string | null
           home_city?: string | null
           id?: string
+          welcomed_at?: string | null
         }
         Relationships: []
       }

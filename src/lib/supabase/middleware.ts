@@ -69,7 +69,7 @@ export async function updateSession(request: NextRequest) {
   // (attribution on entries/pins) depends on one existing.
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id")
+    .select("id, welcomed_at")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -77,6 +77,18 @@ export async function updateSession(request: NextRequest) {
     return redirectTo("/onboarding/profile");
   }
   if (profile && pathname === "/onboarding/profile") {
+    return redirectTo("/");
+  }
+
+  // /welcome is a first-run walkthrough — shown exactly once, right after
+  // onboarding, never again once dismissed. Same enforcement shape as the
+  // onboarding/profile gate above: a server-side flag on the profiles row,
+  // not a client-side one, since this is a PWA people add to more than one
+  // device and a localStorage flag would just re-show it on each install.
+  if (profile && !profile.welcomed_at && pathname !== "/welcome") {
+    return redirectTo("/welcome");
+  }
+  if (profile?.welcomed_at && pathname === "/welcome") {
     return redirectTo("/");
   }
 

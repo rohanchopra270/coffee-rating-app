@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { EntryFeedItem, WishlistFeedItem } from "../feed/feed-item";
+import WelcomePage from "../welcome/page";
 import {
   AvatarHarness,
   ChipHarness,
@@ -72,6 +73,14 @@ export default function HarnessPage() {
         </ul>
       </section>
       <MapHarness />
+      {/* Real page, not fixture-fed like the others: WelcomePage takes no
+          props and does no data fetching itself (all its gating lives in
+          middleware, not the component), so it renders here exactly as it
+          would post-onboarding. Needs a real height, same reason MapHarness
+          does — its root is flex-1. */}
+      <section data-testid="welcome-section" style={{ height: 900, display: "flex", flexDirection: "column" }}>
+        <WelcomePage />
+      </section>
     </main>
   );
 }
