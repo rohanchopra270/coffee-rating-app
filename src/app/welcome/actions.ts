@@ -14,8 +14,10 @@ export async function dismissWelcome() {
   }
 
   // No error branch: if this update fails, welcomed_at stays null and the
-  // middleware gate simply sends them back to /welcome next time — a
-  // self-correcting fallback, not a state that needs its own error message.
+  // middleware gate simply keeps them on /welcome — a self-correcting
+  // fallback, not a state that needs its own error message. Cleared again on
+  // their next sign-in (see signIn in src/app/login/actions.ts), so this
+  // only needs to dismiss for the current session, not forever.
   await supabase.from("profiles").update({ welcomed_at: new Date().toISOString() }).eq("id", user.id);
 
   redirect("/");

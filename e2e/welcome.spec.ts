@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-// First-run walkthrough shown once, right after onboarding (see the
-// welcomed_at gate in src/lib/supabase/middleware.ts). Rendered via
-// dev-harness rather than a real signup flow, since no test in this suite
-// drives a full authenticated session — same reasoning as every other
-// dev-harness section.
+// Walkthrough shown after onboarding and again on every sign-in (see the
+// welcomed_at gate in src/lib/supabase/middleware.ts, cleared on each login
+// by signIn in src/app/login/actions.ts). Rendered via dev-harness rather
+// than a real signup/login flow, since no test in this suite drives a full
+// authenticated session — same reasoning as every other dev-harness section.
 test.describe("welcome screen", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/dev-harness");

@@ -357,20 +357,24 @@
       <h2>Onboarding &amp; first run</h2>
       <p>
         Signup → <code>/onboarding/profile</code> (display name, avatar, optional home city/bio/go-to
-        order) → <code>/welcome</code> (one-time app walkthrough) → the app proper. Each step is enforced
+        order) → <code>/welcome</code> (app walkthrough) → the app proper. Each step is enforced
         server-side in <code>proxy.ts</code>'s <code>updateSession</code>, not client-side: a user with no
         <code>profiles</code> row is redirected to onboarding; once that row exists but
         <code>welcomed_at</code> is still null, every route redirects to <code>/welcome</code> instead.
         Dismissing it (a real form submit, not a link) sets <code>welcomed_at</code> and returns to
-        <code>/</code>; the gate then never fires again for that account.
+        <code>/</code> — the standard Map landing page.
       </p>
       <p>
-        This is deliberately a database flag rather than <code>localStorage</code> — Coffee Grindr is a PWA
-        people install on more than one device, and a local flag would re-show the walkthrough on every
-        fresh install. <code>/welcome</code> renders with no <code>AppHeader</code>/<code>TabBar</code>, the
-        same clean-takeover treatment as login/signup/onboarding, and covers three things: how to log an
-        entry, how the map's bean colors map onto the 1–10 rating ramp (plus the hollow wishlist bean), and
-        what a Coffee Club is.
+        <code>/welcome</code> is shown after onboarding <em>and again on every sign-in</em>: the
+        <code>signIn</code> action in <code>src/app/login/actions.ts</code> clears
+        <code>welcomed_at</code> back to null on each successful login, which re-arms the middleware gate
+        for that next request. It stays dismissed only for the duration of that signed-in session. This is
+        deliberately a database flag rather than <code>localStorage</code> — Coffee Grindr is a PWA people
+        install on more than one device, and a local flag can't be reliably re-armed per sign-in the way a
+        server-side one can. <code>/welcome</code> renders with no <code>AppHeader</code>/<code>TabBar</code>,
+        the same clean-takeover treatment as login/signup/onboarding, and covers three things: how to log
+        an entry, how the map's bean colors map onto the 1–10 rating ramp (plus the hollow wishlist bean),
+        and what a Coffee Club is.
       </p>
     </section>
 
@@ -580,7 +584,7 @@ profiles
   home_city     text                 -- optional, sets map/jump-to-city default
   bio           text                 -- optional, one short line
   go_to_order   text                 -- optional, e.g. "oat cortado"
-  welcomed_at   timestamptz          -- null until the first-run welcome screen is dismissed
+  welcomed_at   timestamptz          -- null until dismissed; cleared again on every sign-in
   created_at    timestamptz default now()
 </code></pre>
       <p>Entries and wishlist items are created through <code>create_entry(...)</code> / <code>create_wishlist_item(...)</code> — SECURITY DEFINER functions that insert the row and its share rows in one transaction (a plain client-side insert into the base table followed by a second insert into the join table has no atomicity between them). Each takes a <code>club_ids</code> array; an empty array is a personal-only entry.</p>
@@ -758,7 +762,7 @@ insert/update: profiles.id = auth.uid()
       <h2>Screen inventory</h2>
       <table>
         <tr><th>#</th><th>Screen</th><th>Tab</th><th>Purpose</th></tr>
-        <tr><td>0</td><td>Welcome <span style="color:#8a897f;">(first run only)</span></td><td>&mdash;</td><td>One-time post-onboarding walkthrough: logging, the rating-ramp/wishlist bean legend, Coffee Clubs</td></tr>
+        <tr><td>0</td><td>Welcome <span style="color:#8a897f;">(after onboarding &amp; every sign-in)</span></td><td>&mdash;</td><td>App walkthrough: logging, the rating-ramp/wishlist bean legend, Coffee Clubs</td></tr>
         <tr><td>1</td><td>Map <span style="color:#8a897f;">(default)</span></td><td>Map</td><td>Merged/filterable beans, GPS init, jump-to-city search, photo orbit, "+ add coffee"</td></tr>
         <tr><td>2</td><td>Find cafe</td><td>Map</td><td>Search or manual bean-drop, editable name</td></tr>
         <tr><td>3</td><td>Add entry — type &amp; photo</td><td>Map</td><td>Coffee/pastry choice, camera capture</td></tr>

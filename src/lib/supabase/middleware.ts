@@ -80,11 +80,13 @@ export async function updateSession(request: NextRequest) {
     return redirectTo("/");
   }
 
-  // /welcome is a first-run walkthrough — shown exactly once, right after
-  // onboarding, never again once dismissed. Same enforcement shape as the
-  // onboarding/profile gate above: a server-side flag on the profiles row,
-  // not a client-side one, since this is a PWA people add to more than one
-  // device and a localStorage flag would just re-show it on each install.
+  // /welcome is a walkthrough shown after onboarding and again on every
+  // sign-in, until dismissed for that session (see signIn in
+  // src/app/login/actions.ts, which clears welcomed_at on each successful
+  // login). Same enforcement shape as the onboarding/profile gate above: a
+  // server-side flag on the profiles row, not a client-side one, since this
+  // is a PWA people add to more than one device and a localStorage flag
+  // would only ever fire on first install, not every sign-in.
   if (profile && !profile.welcomed_at && pathname !== "/welcome") {
     return redirectTo("/welcome");
   }

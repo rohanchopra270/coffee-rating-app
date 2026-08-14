@@ -32,11 +32,12 @@ function LegendBean({ color, hollow = false }: { color: string; hollow?: boolean
   );
 }
 
-// First-run walkthrough — shown exactly once, right after onboarding, never
-// again once dismissed (see the welcomed_at gate in
-// src/lib/supabase/middleware.ts). No AppHeader/TabBar, matching every other
-// screen in this same one-time sequence (login, signup, onboarding/profile):
-// this is a clean takeover, not a screen you navigate within the app to.
+// Walkthrough shown after onboarding and again on every sign-in, until
+// dismissed for that session (see the welcomed_at gate in
+// src/lib/supabase/middleware.ts and signIn in src/app/login/actions.ts). No
+// AppHeader/TabBar, matching the other pre-app screens (login, signup,
+// onboarding/profile): this is a clean takeover, not a screen you navigate
+// within the app to.
 export default function WelcomePage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
