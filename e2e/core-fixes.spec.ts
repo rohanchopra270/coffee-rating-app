@@ -154,12 +154,15 @@ test.describe("grinding loader", () => {
     await expect(loader).toHaveAttribute("aria-live", "polite");
   });
 
+  // Scoped to this section: the inline-variant harness further down the page
+  // renders its own beans, so a page-wide .grind-bean locator counts both.
   test("beans are animating, and the cup fills", async ({ page }) => {
     await page.getByTestId("grinding-show").click();
-    await expect(page.locator(".grind-bean")).toHaveCount(5);
-    await expect(page.locator(".grind-fill")).toHaveCount(1);
+    const section = page.getByTestId("grinding-section");
+    await expect(section.locator(".grind-bean")).toHaveCount(5);
+    await expect(section.locator(".grind-fill")).toHaveCount(1);
 
-    const animation = await page
+    const animation = await section
       .locator(".grind-bean")
       .first()
       .evaluate((el) => getComputedStyle(el).animationName);
@@ -169,9 +172,45 @@ test.describe("grinding loader", () => {
   test("the beans are staggered, not dropping as one rank", async ({ page }) => {
     await page.getByTestId("grinding-show").click();
     const delays = await page
+      .getByTestId("grinding-section")
       .locator(".grind-bean")
       .evaluateAll((els) => els.map((el) => getComputedStyle(el).animationDelay));
     expect(new Set(delays).size).toBe(delays.length);
+  });
+});
+
+// Cold-start splash (src/app/app-boot-splash.tsx). Which routes it covers
+// and how long it holds are unit-tested in src/lib/boot-splash.test.ts; what
+// matters here is that it genuinely stays out of the way of the sign-in
+// screen, and that the inline variant the Map hands over to keeps its
+// surrounding chrome rather than taking the viewport.
+test.describe("app boot splash", () => {
+  test("does not cover the sign-in screen — landing there is a sign-in, not a launch", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+    await expect(page.getByText("Warming up…")).toHaveCount(0);
+  });
+
+  test("the inline variant fills its region instead of taking the viewport", async ({ page }) => {
+    await page.goto("/dev-harness");
+    const section = page.getByTestId("grinding-inline-section");
+    await section.scrollIntoViewIfNeeded();
+
+    const loader = section.getByRole("status");
+    await expect(loader).toBeVisible();
+    await expect(loader.getByText("Loading the map…")).toBeVisible();
+    // Same beans as the takeover, so the handover mid-boot doesn't jump.
+    await expect(section.locator(".grind-bean")).toHaveCount(5);
+
+    const position = await loader.evaluate((el) => getComputedStyle(el).position);
+    expect(position).not.toBe("fixed");
+
+    // Bounded by its 320px-tall parent rather than spanning the window.
+    const box = (await loader.boundingBox())!;
+    const viewport = page.viewportSize()!;
+    expect(box.height).toBeLessThan(viewport.height);
   });
 });
 
@@ -182,8 +221,10 @@ test.describe("welcome screen CTA", () => {
     await section.scrollIntoViewIfNeeded();
     const cta = section.getByRole("button", { name: /Let.s get grinding/ });
     await expect(cta).toHaveAttribute("type", "submit");
-    // Not yet in flight, so no takeover and the button is live.
+    // Not yet in flight, so no takeover and the button is live. Keyed on the
+    // takeover's own label rather than on beans, since the inline harness
+    // elsewhere on this page legitimately has beans of its own.
     await expect(cta).toBeEnabled();
-    await expect(page.locator(".grind-bean")).toHaveCount(0);
+    await expect(page.getByText("Grinding…")).toHaveCount(0);
   });
 });

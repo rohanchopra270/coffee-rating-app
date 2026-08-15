@@ -388,6 +388,30 @@
         replaced anyway. Motion is suppressed under <code>prefers-reduced-motion</code>, where the label
         alone still carries the meaning.
       </p>
+      <p>
+        The same beans cover <strong>reopening the installed app while already signed in</strong>, which is
+        a cold document load: the JS bundle has to be fetched, parsed and hydrated, and the Map then
+        dynamic-imports Leaflet on top of that, with nothing but an empty shell on screen throughout.
+        <code>AppBootSplash</code> lives in the root layout and starts visible, so it is part of the
+        server-rendered HTML and paints on the very first frame rather than waiting for the JS whose
+        loading it exists to cover. It removes itself once hydration completes, held to a
+        <strong>450ms floor measured from navigation start</strong> — enough that a fast load doesn't
+        flash it past in two frames, while a slow one has already exceeded the floor and so hands over
+        immediately rather than having delay added to it.
+      </p>
+      <p>
+        It is deliberately <em>not</em> a root <code>loading.tsx</code>, which would be the obvious
+        mechanism: a <code>loading.tsx</code> at the app root is the Suspense fallback for every nested
+        route without a closer one, so a full-screen takeover would also fire on ordinary tab switches to
+        Feed and Profile — undoing the keep-the-chrome-in-place loading states those tabs were given
+        precisely so switching wouldn't blank the screen. Living in the layout instead means it shows once
+        per document load and never again, since client-side navigation re-renders the component but never
+        remounts it. It skips the pre-app screens (login, signup, onboarding, welcome), where landing
+        directly is a sign-in rather than an app launch. The Map's dynamic-import fallback then uses the
+        <strong>same loader in its <code>inline</code> variant</strong>, filling the map region with the
+        header and tab bar still in place, so a cold start is one continuous bean animation from first
+        paint to map-ready instead of a takeover that blinks out into a line of grey text.
+      </p>
     </section>
 
     <section id="stack">

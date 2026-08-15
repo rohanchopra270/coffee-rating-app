@@ -16,13 +16,22 @@ const BEANS = [
 // that's drawn — the coffee can never ride outside the cup it's poured into.
 const CUP_BODY = "M50 104 L110 104 L103 156 Q80 163 57 156 Z";
 
-// Full-screen "this is working, hold on" state, themed as beans dropping
-// into the cup and filling it.
+// "This is working, hold on", themed as beans dropping into the cup and
+// filling it.
 //
-// Deliberately a takeover rather than an inline spinner: it covers a
-// navigation, so the page underneath is about to be replaced anyway and a
-// small spinner in the corner of a screen you're leaving reads as a stall.
-export function GrindingLoader({ label = "Grinding…" }: { label?: string }) {
+// `takeover` covers the whole viewport — the right shape when the screen
+// underneath is about to be replaced anyway (a navigation, or the app
+// booting), where a small spinner in the corner of a screen you're leaving
+// reads as a stall. `inline` fills whatever flex region it's dropped into,
+// for the case where the surrounding chrome is real and should stay put —
+// the map area with its header and tab bar still visible around it.
+export function GrindingLoader({
+  label = "Grinding…",
+  variant = "takeover",
+}: {
+  label?: string;
+  variant?: "takeover" | "inline";
+}) {
   // Two of these on one page would otherwise share a clipPath id and the
   // second would clip against the first.
   const clipId = useId();
@@ -31,7 +40,11 @@ export function GrindingLoader({ label = "Grinding…" }: { label?: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[2000] flex flex-col items-center justify-center gap-6 bg-background"
+      className={
+        variant === "takeover"
+          ? "fixed inset-0 z-[2000] flex flex-col items-center justify-center gap-6 bg-background"
+          : "flex min-h-0 flex-1 flex-col items-center justify-center gap-6 bg-background"
+      }
     >
       <svg width="150" height="188" viewBox="0 0 160 200" aria-hidden="true" className="text-rust">
         <defs>

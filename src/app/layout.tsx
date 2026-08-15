@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Poppins } from "next/font/google";
+import { AppBootSplash } from "./app-boot-splash";
 import { ServiceWorkerRegister } from "./sw-register";
 import "./globals.css";
 
@@ -68,6 +69,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           rubber-banding of the whole shell. */}
       <body className="flex h-[100dvh] flex-col overflow-hidden overscroll-none">
         {children}
+        {/* Sits after children so it renders over them without needing a
+            stacking-context fight; it's `fixed inset-0` and removes itself
+            once the app has hydrated. */}
+        <AppBootSplash />
         <ServiceWorkerRegister />
       </body>
     </html>

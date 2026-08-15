@@ -7,6 +7,7 @@ import {
   ChipHarness,
   DialHarness,
   FilterHarness,
+  GrindingInlineHarness,
   GrindingLoaderHarness,
   NearbyHarness,
   PeriodHarness,
@@ -70,6 +71,7 @@ export default function HarnessPage() {
       <AvatarHarness />
       <NearbyHarness />
       <GrindingLoaderHarness />
+      <GrindingInlineHarness />
       <section data-testid="feed-section">
         <h2>Feed items</h2>
         <ul>

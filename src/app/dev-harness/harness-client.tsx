@@ -178,3 +178,18 @@ export function GrindingLoaderHarness() {
     </section>
   );
 }
+
+// The `inline` variant, as used by the Map's dynamic-import fallback: same
+// beans, but filling its region instead of the viewport so the surrounding
+// header and tab bar stay visible.
+export function GrindingInlineHarness() {
+  return (
+    <section
+      data-testid="grinding-inline-section"
+      style={{ height: 320, display: "flex", flexDirection: "column" }}
+    >
+      <h2>GrindingLoader (inline)</h2>
+      <GrindingLoader variant="inline" label="Loading the map…" />
+    </section>
+  );
+}
