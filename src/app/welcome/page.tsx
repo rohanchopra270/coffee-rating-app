@@ -1,6 +1,6 @@
-import { Button } from "@/components/ui/button";
 import { ratingColor } from "@/lib/rating-color";
 import { dismissWelcome } from "./actions";
+import { GrindingCta } from "./grinding-cta";
 
 // Ratings chosen to land exactly on a ramp stop (spec #palette "Rating ramp
 // (1-10, continuous)": stops at 1/4/7/10 are rust/amber/olive/moss with no
@@ -137,9 +137,7 @@ export default function WelcomePage() {
       </section>
 
       <form action={dismissWelcome} className="mt-auto flex flex-col items-center gap-2.5 px-7 pb-8 pt-2">
-        <Button type="submit" className="h-[52px] w-full text-base">
-          Let&apos;s get grinding →
-        </Button>
+        <GrindingCta />
         <p className="text-xs text-stone">you&apos;re in good (caffeinated) company</p>
       </form>
     </div>

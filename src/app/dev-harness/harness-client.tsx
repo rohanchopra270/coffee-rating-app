@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { NearbyPanel, type NearbyState } from "../entries/new/nearby-panel";
 import { Avatar } from "@/components/avatar";
 import { Chip } from "@/components/chip";
+import { GrindingLoader } from "@/components/grinding-loader";
 import { PeriodPicker } from "@/components/period-picker";
 import { RatingDial } from "@/components/rating-dial";
 import { RatingTypeFilter, type EntryTypeFilter } from "@/components/rating-type-filter";
@@ -93,6 +95,86 @@ export function AvatarHarness() {
       <div data-testid="avatar-blank-name">
         <Avatar userId="cccccccc-0000-4000-8000-000000000003" name="" size={40} />
       </div>
+    </section>
+  );
+}
+
+// Cycles the nearby quick-pick through every outcome it can reach. The point
+// of the harness copy is that each failure is *distinguishable*: the earlier
+// build rendered nothing at all for denied/failed/empty alike, which is why
+// the feature read as broken rather than as unavailable.
+const NEARBY_STATES: { key: string; state: NearbyState }[] = [
+  { key: "locating", state: { status: "locating" } },
+  { key: "loading", state: { status: "loading" } },
+  { key: "denied", state: { status: "denied" } },
+  { key: "failed", state: { status: "failed" } },
+  { key: "empty", state: { status: "ready", cafes: [] } },
+  {
+    key: "ready",
+    state: {
+      status: "ready",
+      cafes: [
+        {
+          id: "osm:node/1",
+          name: "Café Kino",
+          lat: 51.4641,
+          lng: -2.5894,
+          address: "108 Stokes Croft, Bristol",
+          distanceM: 42,
+        },
+        {
+          id: "osm:way/2",
+          name: "Elemental Collective",
+          lat: 51.4641,
+          lng: -2.5899,
+          address: null,
+          distanceM: 1240,
+        },
+      ],
+    },
+  },
+];
+
+export function NearbyHarness() {
+  const [index, setIndex] = useState(0);
+  const [picked, setPicked] = useState("");
+  const [retries, setRetries] = useState(0);
+  const current = NEARBY_STATES[index];
+
+  return (
+    <section data-testid="nearby-section">
+      <h2>NearbyPanel</h2>
+      <div>
+        {NEARBY_STATES.map((s, i) => (
+          <button key={s.key} type="button" data-testid={`nearby-state-${s.key}`} onClick={() => setIndex(i)}>
+            {s.key}
+          </button>
+        ))}
+      </div>
+      <output data-testid="nearby-current">{current.key}</output>
+      <output data-testid="nearby-picked">{picked}</output>
+      <output data-testid="nearby-retries">{retries}</output>
+      <NearbyPanel
+        state={current.state}
+        onPick={(c) => setPicked(c.name)}
+        onRetry={() => setRetries((r) => r + 1)}
+      />
+    </section>
+  );
+}
+
+export function GrindingLoaderHarness() {
+  const [shown, setShown] = useState(false);
+  return (
+    <section data-testid="grinding-section">
+      <h2>GrindingLoader</h2>
+      <button type="button" data-testid="grinding-show" onClick={() => setShown(true)}>
+        Show
+      </button>
+      <button type="button" data-testid="grinding-hide" onClick={() => setShown(false)}>
+        Hide
+      </button>
+      {shown && <GrindingLoader />}
     </section>
   );
 }

@@ -1,15 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { RatingDial } from "@/components/rating-dial";
 import { ShareTargetPicker } from "@/components/share-target-picker";
-import { fetchNearbyCafes, formatDistance, type NearbyCafe } from "@/lib/nearby-cafes";
+import { fetchNearbyCafes, type NearbyCafe } from "@/lib/nearby-cafes";
 import { createClient } from "@/lib/supabase/client";
 import { createEntry, createWishlistItem, upsertCafe } from "./actions";
+import { NearbyPanel, type NearbyState } from "./nearby-panel";
 import { PinPicker } from "./pin-picker-loader";
 
 type ClubOption = { id: string; name: string };
@@ -54,11 +55,11 @@ export function EntryWizard({
   const [existingResults, setExistingResults] = useState<ExistingCafe[]>([]);
   const [searchResults, setSearchResults] = useState<NominatimResult[]>([]);
   const [showPinPicker, setShowPinPicker] = useState(false);
-  const [nearby, setNearby] = useState<NearbyCafe[]>([]);
-  const [nearbyLoading, setNearbyLoading] = useState(false);
-  // A ref, not state — this only guards against re-fetching, it never
+  const [nearbyState, setNearbyState] = useState<NearbyState>({ status: "idle" });
+  // A ref, not state — this only guards the automatic first run, it never
   // drives a render, matching the `initialized` ref map-view.tsx uses for
-  // the same "run this once" shape.
+  // the same "run this once" shape. Retry calls loadNearby directly and so
+  // is deliberately not gated by it.
   const nearbyAttempted = useRef(false);
 
   // confirm
@@ -110,32 +111,40 @@ export function EntryWizard({
   // permission unless the user actually backs up into this step; gated on
   // nearbyAttempted so it only ever runs once per wizard visit, not on every
   // return to this step.
+  // Every setState call lives inside this closure rather than as a direct
+  // effect-body statement — react-hooks/set-state-in-effect flags
+  // synchronous setState in the effect body itself (cascading-render risk)
+  // but not calls reached only through an asynchronous callback boundary,
+  // which is what this — and the getCurrentPosition callbacks it wraps —
+  // actually is.
+  const loadNearby = useCallback(async () => {
+    if (!("geolocation" in navigator)) {
+      setNearbyState({ status: "denied" });
+      return;
+    }
+    setNearbyState({ status: "locating" });
+    // maximumAge lets a fix taken moments ago on the Map screen be reused
+    // rather than paying for a fresh one on every visit to this step.
+    const position = await new Promise<GeolocationPosition | null>((resolve) => {
+      navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), {
+        timeout: 8000,
+        maximumAge: 60_000,
+      });
+    });
+    if (!position) {
+      setNearbyState({ status: "denied" });
+      return;
+    }
+    setNearbyState({ status: "loading" });
+    const result = await fetchNearbyCafes(position.coords.latitude, position.coords.longitude);
+    setNearbyState(result.ok ? { status: "ready", cafes: result.cafes } : { status: "failed" });
+  }, []);
+
   useEffect(() => {
     if (step !== "find" || nearbyAttempted.current) return;
     nearbyAttempted.current = true;
-    if (!("geolocation" in navigator)) return;
-
-    // Every setState call below lives inside this closure rather than as a
-    // direct effect-body statement — react-hooks/set-state-in-effect flags
-    // synchronous setState in the effect body itself (cascading-render risk)
-    // but not calls reached only through an asynchronous callback boundary,
-    // which is what this — and the getCurrentPosition callbacks it wraps —
-    // actually is.
-    const loadNearby = async () => {
-      setNearbyLoading(true);
-      const position = await new Promise<GeolocationPosition | null>((resolve) => {
-        navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { timeout: 8000 });
-      });
-      if (!position) {
-        setNearbyLoading(false);
-        return;
-      }
-      const results = await fetchNearbyCafes(position.coords.latitude, position.coords.longitude);
-      setNearby(results);
-      setNearbyLoading(false);
-    };
     void loadNearby();
-  }, [step]);
+  }, [step, loadNearby]);
 
   const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
@@ -312,32 +321,6 @@ export function EntryWizard({
         <>
           <h1 className="text-lg font-semibold text-foreground">Find a cafe</h1>
 
-          {nearbyLoading && <p className="text-xs text-muted">Finding nearby cafes…</p>}
-          {nearby.length > 0 && (
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                Nearby <span className="font-normal normal-case tracking-normal">· from OpenStreetMap</span>
-              </p>
-              <ul className="mt-1 flex flex-col gap-1">
-                {nearby.map((c) => (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      onClick={() => pickNearby(c)}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface-sunken px-3 py-2 text-left text-sm text-foreground"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate">{c.name}</span>
-                        {c.address && <span className="block truncate text-xs text-muted">{c.address}</span>}
-                      </span>
-                      <span className="flex-shrink-0 text-xs text-muted">{formatDistance(c.distanceM)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           <form onSubmit={handleSearch} className="flex gap-2">
             <Input
               value={query}
@@ -348,6 +331,8 @@ export function EntryWizard({
               {searching ? "…" : "Search"}
             </Button>
           </form>
+
+          <NearbyPanel state={nearbyState} onPick={pickNearby} onRetry={() => void loadNearby()} />
 
           {existingResults.length > 0 && (
             <div>

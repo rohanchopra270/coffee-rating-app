@@ -376,6 +376,18 @@
         an entry, how the map's bean colors map onto the 1–10 rating ramp (plus the hollow wishlist bean),
         and what a Coffee Club is.
       </p>
+      <p>
+        Dismissing it via <strong>"Let's get grinding"</strong> raises a full-screen
+        <strong>falling-beans loader</strong>: beans drop from above into the app mark's cup, which fills as
+        they land, over a "Grinding…" label. This is not decoration for its own sake — the button fires a
+        server action <em>and then</em> navigates to the Map, the heaviest screen in the app (every visible
+        bean fetched, then Leaflet and its tiles mounted), and with nothing on screen for that whole gap the
+        tap read as having missed. The loader is driven by <code>useFormStatus</code>, so it covers exactly
+        the in-flight window — action and navigation both — and disappears on its own when the Map paints.
+        A deliberate takeover rather than an inline spinner, since the page underneath is about to be
+        replaced anyway. Motion is suppressed under <code>prefers-reduced-motion</code>, where the label
+        alone still carries the meaning.
+      </p>
     </section>
 
     <section id="stack">
@@ -686,7 +698,7 @@ insert/update: profiles.id = auth.uid()
       <ul>
         <li><strong>On open:</strong> requests GPS permission and centers on the user's current location. If denied, falls back to the user's <code>home_city</code> from their profile if set; otherwise falls back to a fixed default location.</li>
         <li><strong>Club selector:</strong> a prominent chip row at the top of the screen — <strong><code>My Map</code></strong> (default, opening view — every entry the user has personally logged, shared or not), <code>All</code> (everything visible to the user: their own entries <em>plus</em> all club activity), plus one chip per individual club. Tapping a chip filters beans instantly. <code>All</code> is deliberately a superset and never hides a row — an earlier version excluded entries with no club shares, which made anything logged with the default "My Map only" target vanish from every view but My Map.</li>
-        <li><strong>Drop a bean directly:</strong> long-press anywhere on the map (or right-click on desktop) to start an entry at that spot, skipping cafe search.</li>
+        <li><strong>Drop a bean directly:</strong> long-press anywhere on the map (or right-click on desktop) to start an entry at that spot, skipping cafe search. A ring animates under the finger as soon as the hold registers, so the gesture confirms itself rather than leaving a seemingly dead screen; moving more than ~12px turns the press back into a pan, and a press that starts on a bean, popup or zoom control belongs to that control instead. The app owns this gesture with pointer events rather than delegating to Leaflet, whose touch long-press only exists on mobile Safari — everywhere else there was no handler and the browser's own text-selection took the press, so the map answered a hold with a text cursor instead of a pin. The map surface is correspondingly marked non-selectable (Leaflet's own CSS covers only tiles and markers, and never sets <code>-webkit-touch-callout</code>), while popup bodies stay selectable since they hold real content.</li>
         <li><strong>Jump-to-city search:</strong> a separate search bar (distinct from cafe search) lets the user fly the map camera to any city, for browsing beans elsewhere</li>
         <li><strong>Bean rendering:</strong> see <a href="#beans">Bean &amp; dial system</a> for color ramp, wishlist styling, and the photo orbit behavior</li>
       </ul>
@@ -708,7 +720,7 @@ insert/update: profiles.id = auth.uid()
     <section id="entry-flow">
       <h2>Add entry flow</h2>
       <ol class="flow-steps">
-        <li><strong>Locate the cafe.</strong> The step opens with a <strong>Nearby</strong> quick-pick — up to 6 named cafes within ~600m of the user's current location, queried live from OpenStreetMap's Overpass API and sorted by distance, each a single tap. Below that, search by name/address, or drop a bean manually on the map if nothing matches. Nearby is a best-effort enhancement: if location is denied or Overpass is slow/unavailable, the section just doesn't appear and search/manual drop work exactly as before — this was chosen over importing and plotting a full UK cafe dataset as a lighter-weight way to solve the same "pinpoint the place I'm standing in" problem, revisitable if it turns out not to be enough. A place already on the map is <strong>reused, never duplicated</strong> — picking the same search result (or Nearby pick) twice would otherwise create a second cafe at identical coordinates, stacking two beans exactly on top of each other and splitting the venue's average across them. Same-name pins within ~35m, and identical points regardless of name, resolve to the existing cafe.</li>
+        <li><strong>Locate the cafe.</strong> The step leads with the search box, and a <strong>Nearby</strong> quick-pick sits directly beneath it as an attached suggestions panel — up to 8 named cafes within ~800m of the user's current location, queried live from OpenStreetMap's Overpass API, sorted by distance, each a single tap. Or drop a bean manually on the map if nothing matches. The query asks for <strong>nodes, ways and relations</strong> with <code>out center</code>, not nodes alone: most city-centre cafes are mapped as a building way rather than a point, so a node-only query found almost nothing precisely where the feature mattered most. It also looks beyond <code>amenity=cafe</code> to <code>shop=coffee</code> and <code>cuisine=coffee_shop</code>, merges the node and way copies of a single venue, and falls through several public Overpass mirrors, since one instance answering 429 used to be the whole feature. Nearby remains a best-effort enhancement — search and manual drop work fully without it — but <strong>every outcome now says which outcome it was</strong>: location off, Overpass unreachable, and "no cafes mapped near you" are three different messages, each with a retry, where previously all three (and a successful empty result) rendered as identical silence and made the feature look simply absent. A place already on the map is <strong>reused, never duplicated</strong> — picking the same search result (or Nearby pick) twice would otherwise create a second cafe at identical coordinates, stacking two beans exactly on top of each other and splitting the venue's average across them. Same-name pins within ~35m, and identical points regardless of name, resolve to the existing cafe.</li>
         <li><strong>Confirm/edit the cafe name.</strong> Always editable, even for search results — corrects bad map data or sets the name the group actually uses. Edits apply to the global cafe record, visible everywhere.</li>
         <li><strong>Choose what to do with it.</strong> Two options: <em>Log a coffee now</em> (continues to the full entry flow below) or <em>Add to wishlist</em> (branches to the lighter-weight wishlist flow — see <a href="#wishlist">Wishlist</a>).</li>
         <li><strong>Choose entry type.</strong> Coffee or pastry — each gets its own rating, photo, and comment.</li>

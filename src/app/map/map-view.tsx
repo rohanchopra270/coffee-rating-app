@@ -146,14 +146,124 @@ function ZoomWatcher({ onZoom }: { onZoom: (zoom: number) => void }) {
   return null;
 }
 
+// Kept in step with the .long-press-ring animation in globals.css, so the
+// ring finishes exactly as the bean drops.
+const LONG_PRESS_MS = 500;
+// A finger never holds perfectly still. Beyond this the press is a pan, not
+// a hold, and the map should scroll instead of dropping a pin.
+const LONG_PRESS_TOLERANCE_PX = 12;
+
 // Long-press anywhere on the map to drop a bean there (spec #entry-flow
-// "locate the cafe"). Leaflet raises `contextmenu` for both a desktop
-// right-click and a touch long-press, so one handler covers both. A plain
-// `click` would fire on every pan-end tap and hijack the map completely.
-function LongPressToDropBean({ onDrop }: { onDrop: (lat: number, lng: number) => void }) {
-  useMapEvents({
-    contextmenu: (e) => onDrop(e.latlng.lat, e.latlng.lng),
-  });
+// "locate the cafe").
+//
+// This deliberately does NOT ride on Leaflet's `contextmenu` alone, which is
+// what the first version did. Leaflet only synthesises contextmenu from a
+// touch hold when `tapHold` is on, and that option defaults to
+// `Browser.touchNative && Browser.safari && Browser.mobile` — mobile Safari
+// and nothing else — so on most touch devices the gesture had no
+// implementation at all. Owning it with pointer events makes it identical
+// across iOS, Android and desktop, and lets the press give feedback while
+// it's being held rather than only at the end.
+//
+// contextmenu is still handled, for two reasons: a desktop right-click
+// should drop a bean, and the browser's own menu must be suppressed over the
+// map. `suppressUntil` stops the platform's native long-press contextmenu
+// (Android) or Leaflet's synthetic one (iOS) firing a second drop right
+// after ours.
+function LongPressToDropBean({
+  onDrop,
+  onHoldChange,
+}: {
+  onDrop: (lat: number, lng: number) => void;
+  onHoldChange: (point: { x: number; y: number } | null) => void;
+}) {
+  const map = useMap();
+  // Refs, so re-subscribing isn't tied to the parent's render cycle — the
+  // listeners attach once per map instance and always see current callbacks.
+  // Seeded with the initial values and refreshed in an effect rather than
+  // during render, which react-hooks/refs rightly rejects.
+  const onDropRef = useRef(onDrop);
+  const onHoldChangeRef = useRef(onHoldChange);
+  useEffect(() => {
+    onDropRef.current = onDrop;
+    onHoldChangeRef.current = onHoldChange;
+  }, [onDrop, onHoldChange]);
+
+  useEffect(() => {
+    const container = map.getContainer();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let start: { x: number; y: number } | null = null;
+    let suppressUntil = 0;
+
+    const toLatLng = (clientX: number, clientY: number) => {
+      const rect = container.getBoundingClientRect();
+      return map.containerPointToLatLng(L.point(clientX - rect.left, clientY - rect.top));
+    };
+
+    const cancel = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      start = null;
+      onHoldChangeRef.current(null);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      // Right-click has its own route via contextmenu below.
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      // A press that lands on a bean, a popup or a zoom control belongs to
+      // that thing, not to the map underneath it.
+      if ((e.target as Element | null)?.closest?.(".leaflet-marker-icon, .leaflet-popup, .leaflet-control"))
+        return;
+
+      cancel();
+      start = { x: e.clientX, y: e.clientY };
+      onHoldChangeRef.current(start);
+
+      timer = setTimeout(() => {
+        const point = start;
+        cancel();
+        if (!point) return;
+        suppressUntil = Date.now() + 1000;
+        const latlng = toLatLng(point.x, point.y);
+        onDropRef.current(latlng.lat, latlng.lng);
+      }, LONG_PRESS_MS);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!start) return;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > LONG_PRESS_TOLERANCE_PX) cancel();
+    };
+
+    const onContextMenu = (e: MouseEvent) => {
+      // Unconditional: the browser's own menu should never open over the
+      // map, whether or not this press produced a drop.
+      e.preventDefault();
+      if (Date.now() < suppressUntil) return;
+      const latlng = toLatLng(e.clientX, e.clientY);
+      onDropRef.current(latlng.lat, latlng.lng);
+    };
+
+    container.addEventListener("pointerdown", onPointerDown);
+    container.addEventListener("pointermove", onPointerMove);
+    container.addEventListener("pointerup", cancel);
+    container.addEventListener("pointercancel", cancel);
+    container.addEventListener("pointerleave", cancel);
+    container.addEventListener("contextmenu", onContextMenu);
+    // Leaflet's own drag start means this is a pan, not a hold.
+    map.on("movestart", cancel);
+
+    return () => {
+      cancel();
+      container.removeEventListener("pointerdown", onPointerDown);
+      container.removeEventListener("pointermove", onPointerMove);
+      container.removeEventListener("pointerup", cancel);
+      container.removeEventListener("pointercancel", cancel);
+      container.removeEventListener("pointerleave", cancel);
+      container.removeEventListener("contextmenu", onContextMenu);
+      map.off("movestart", cancel);
+    };
+  }, [map]);
+
   return null;
 }
 
@@ -193,6 +303,7 @@ export function MapView({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showSavedToast, setShowSavedToast] = useState(justSaved);
   const [zoom, setZoom] = useState(13);
+  const [holdPoint, setHoldPoint] = useState<{ x: number; y: number } | null>(null);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -320,9 +431,12 @@ export function MapView({
             className="w-full max-w-xs rounded-full border border-border bg-surface px-4 py-1.5 text-sm text-foreground shadow-sm focus:outline-none"
           />
           {/* Long-press is invisible without a prompt; this is the only cue
-              that the gesture exists. */}
-          <span className="hidden rounded-full bg-surface/90 px-2.5 py-1 text-[11px] text-muted shadow-sm sm:inline">
-            Long-press the map to drop a bean
+              that the gesture exists. Shown on touch too, not just at sm: and
+              up — the phone is where the gesture is the primary way to add a
+              bean, so hiding the hint there was exactly backwards. */}
+          <span className="whitespace-nowrap rounded-full bg-surface/90 px-2.5 py-1 text-[11px] text-muted shadow-sm">
+            <span className="sm:hidden">Hold to drop a bean</span>
+            <span className="hidden sm:inline">Long-press the map to drop a bean</span>
           </span>
         </form>
 
@@ -348,12 +462,16 @@ export function MapView({
           puts its default control at top-left, directly underneath the club
           chips and search field, so taps meant for the map landed on +/−
           instead. */}
+      {/* tapHold off: LongPressToDropBean owns the gesture on every platform
+          now, and leaving Leaflet's mobile-Safari-only version on would fire
+          a second synthetic contextmenu just after ours. */}
       <MapContainer
         center={initialCenter}
         zoom={13}
         className="absolute inset-0"
         scrollWheelZoom
         zoomControl={false}
+        tapHold={false}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
@@ -372,6 +490,7 @@ export function MapView({
         <ZoomWatcher onZoom={setZoom} />
         <LongPressToDropBean
           onDrop={(lat, lng) => router.push(`/entries/new?lat=${lat}&lng=${lng}`)}
+          onHoldChange={setHoldPoint}
         />
 
         {here && <Marker position={here} icon={hereIcon()} interactive={false} />}
@@ -443,6 +562,17 @@ export function MapView({
           );
         })}
       </MapContainer>
+
+      {/* Held-press feedback, positioned against the viewport because the
+          coordinates come straight off the pointer event. pointer-events-none
+          so it never intercepts the gesture it's reporting on. */}
+      {holdPoint && (
+        <div
+          aria-hidden
+          className="long-press-ring pointer-events-none fixed z-[1200] h-14 w-14 rounded-full border-[3px] border-rust"
+          style={{ left: holdPoint.x, top: holdPoint.y }}
+        />
+      )}
 
       <Link
         href="/entries/new"
