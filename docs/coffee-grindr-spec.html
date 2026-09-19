@@ -731,6 +731,27 @@ insert/update: profiles.id = auth.uid()
         color/photo-orbit be decided? See <a href="#decisions">Open decisions</a>.
       </div>
 
+      <h3>Basemap tiles</h3>
+      <p>
+        Tiles come from <strong>OpenStreetMap's own tile server</strong>, which needs no API key and no
+        account. The app was previously on CARTO's <code>basemaps.cartocdn.com</code>, which began serving
+        unauthenticated traffic an <strong>"API key required" tile</strong> — so the map still drew and
+        still panned, but every tile carried that message where a street should be. Nothing in the app had
+        changed; the provider's terms had. The URL, attribution and max zoom live in one module
+        (<code>src/lib/map-tiles.ts</code>) shared by the Map and the entry wizard's pin picker, which
+        previously held separate copies and so made a provider change a two-file fix with one easy to miss.
+      </p>
+      <p>
+        Two shape changes came with the swap, both of which break tiles silently if carried over from a
+        CARTO-style URL: there is <strong>no <code>{s}</code> subdomain placeholder</strong> (OSM retired
+        the a/b/c subdomains, and Leaflet's default would expand to hostnames that no longer resolve), and
+        <strong>no <code>{r}</code> retina suffix</strong> (OSM serves no @2x tiles, so a <code>{r}</code>
+        resolving to "@2x" would 404 every tile on a high-DPI screen — which is every phone this app runs
+        on). Max zoom is pinned to 19, the deepest OSM renders; z20 returns blank tiles rather than an
+        error, which reads as the map breaking when you pinch in too far. OSM's tile usage policy permits
+        an app at this scale; outgrowing it means moving to a keyed provider, and that is a one-file change.
+      </p>
+
       <h3>Filters</h3>
       <p>A filter sheet, opened from an icon beside the club selector. Filter state is <strong>shared between Map and Feed</strong> — set it once, both views respect it until cleared. Profile stats are always unfiltered (a stable personal total).</p>
       <ul>
@@ -754,7 +775,7 @@ insert/update: profiles.id = auth.uid()
         <li><strong>Set the date.</strong> Defaults to today; editable/backdatable. (Wishlist items skip this step entirely — see Wishlist.)</li>
         <li><strong>Add a comment.</strong></li>
         <li><strong>Choose who to share it with.</strong> Always saved to the author's own My Map. Additionally shareable to zero, one, several, or all of the user's clubs, chosen at save time — only shown if the user belongs to at least one club.</li>
-        <li><strong>Save.</strong> The cafe's bean updates on the map immediately, and the entry appears in the feed.</li>
+        <li><strong>Save.</strong> The cafe's bean updates on the map immediately, and the entry appears in the feed. <strong>One tap is one entry.</strong> The Save button locks on the first tap and is never handed back on success — it stays disabled and reading "Saving…" right through the navigation that follows, until the Map replaces the screen. This matters because a client navigation returns immediately and the page keeps rendering until it completes: an earlier version cleared its saving flag <em>before</em> navigating, so the user sat on the filled-in form with a live Save button for as long as the Map took to fetch its beans and mount Leaflet, and tapping again — which is what anyone does when a button looks like it did nothing — wrote a second entry. The lock is released only on failure, which is the one case where the user is still somewhere they can sensibly retry from. A synchronous ref backs the disabled state, since state alone only takes effect on the next render and so cannot stop two taps dispatched within one frame. The same guard covers wishlist saves and the edit screen's save and delete.</li>
       </ol>
 
       <h3>Editing and deleting</h3>

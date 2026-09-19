@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import { deleteEntry, updateEntry } from "../actions";
 
 type ClubOption = { id: string; name: string };
@@ -46,7 +47,9 @@ export function EditEntryForm({ clubs, entry }: { clubs: ClubOption[]; entry: Ed
   const [photoPreview, setPhotoPreview] = useState<string | null>(entry.photoUrl);
 
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  // Save and delete share one guard: both end in a navigation away from
+  // this form, and neither should be startable while the other is running.
+  const { busy: saving, submit: submitSave } = useSubmitOnce();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const handlePhotoChange = (file: File | null) => {
@@ -61,69 +64,71 @@ export function EditEntryForm({ clubs, entry }: { clubs: ClubOption[]; entry: Ed
     if (!file) setPhotoPath(null);
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
+    // Checked before the guard locks: a failure here never reached the
+    // network, so flashing the button through "Saving…" would be a lie.
     if (!itemName.trim()) {
       setError("Item name is required.");
       return;
     }
-    setSaving(true);
     setError(null);
 
-    let nextPhotoPath = photoPath;
-    if (photoFile) {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        const ext = photoFile.name.split(".").pop() || "jpg";
-        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
-          .from("entry-photos")
-          .upload(path, photoFile, { contentType: photoFile.type });
-        if (uploadError) {
-          setSaving(false);
-          setError(uploadError.message);
-          return;
+    return submitSave(async () => {
+      let nextPhotoPath = photoPath;
+      if (photoFile) {
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          const ext = photoFile.name.split(".").pop() || "jpg";
+          const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+          const { error: uploadError } = await supabase.storage
+            .from("entry-photos")
+            .upload(path, photoFile, { contentType: photoFile.type });
+          if (uploadError) {
+            setError(uploadError.message);
+            return false;
+          }
+          nextPhotoPath = path;
         }
-        nextPhotoPath = path;
       }
-    }
 
-    const result = await updateEntry({
-      entryId: entry.id,
-      clubIds: selectedClubIds,
-      entryType,
-      itemName: itemName.trim(),
-      rating,
-      comment: comment.trim() || null,
-      photoPath: nextPhotoPath,
-      loggedDate,
+      const result = await updateEntry({
+        entryId: entry.id,
+        clubIds: selectedClubIds,
+        entryType,
+        itemName: itemName.trim(),
+        rating,
+        comment: comment.trim() || null,
+        photoPath: nextPhotoPath,
+        loggedDate,
+      });
+
+      if ("error" in result) {
+        setError(result.error);
+        return false;
+      }
+      router.push(entry.cafeId ? `/cafes/${entry.cafeId}` : "/");
+      router.refresh();
+      return true;
     });
-
-    setSaving(false);
-    if ("error" in result) {
-      setError(result.error);
-      return;
-    }
-    router.push(entry.cafeId ? `/cafes/${entry.cafeId}` : "/");
-    router.refresh();
   };
 
-  const handleDelete = async () => {
-    setSaving(true);
-    setError(null);
-    const result = await deleteEntry({ entryId: entry.id, photoPath: entry.photoPath });
-    setSaving(false);
-    if ("error" in result) {
-      setError(result.error);
-      return;
-    }
-    // Back to the map rather than the cafe page: with this entry gone the
-    // cafe may now have nothing on it at all.
-    router.push("/");
-    router.refresh();
-  };
+  const handleDelete = () =>
+    submitSave(async () => {
+      setError(null);
+      const result = await deleteEntry({ entryId: entry.id, photoPath: entry.photoPath });
+      if ("error" in result) {
+        setError(result.error);
+        return false;
+      }
+      // Back to the map rather than the cafe page: with this entry gone the
+      // cafe may now have nothing on it at all.
+      router.push("/");
+      router.refresh();
+      return true;
+    });
 
   return (
     <Card className="flex flex-col gap-4">

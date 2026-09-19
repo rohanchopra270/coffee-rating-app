@@ -11,6 +11,7 @@ import { PlusIcon } from "@/components/icons";
 import { PeriodPicker } from "@/components/period-picker";
 import { RatingTypeFilter } from "@/components/rating-type-filter";
 import { beansBounds, beansKey } from "@/lib/map-bounds";
+import { TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_URL } from "@/lib/map-tiles";
 import { periodToParams } from "@/lib/period-filter";
 import { ratingColor } from "@/lib/rating-color";
 import type { CafeBean, ClubOption, EntrySummary, MapFilters } from "./types";
@@ -474,8 +475,9 @@ export function MapView({
         tapHold={false}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+          attribution={TILE_ATTRIBUTION}
+          url={TILE_URL}
+          maxZoom={TILE_MAX_ZOOM}
         />
         <ZoomControl position="bottomleft" />
         {/* Priority order matters. Beans win: if there's anything to show,

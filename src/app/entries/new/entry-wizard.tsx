@@ -9,6 +9,7 @@ import { RatingDial } from "@/components/rating-dial";
 import { ShareTargetPicker } from "@/components/share-target-picker";
 import { fetchNearbyCafes, type NearbyCafe } from "@/lib/nearby-cafes";
 import { createClient } from "@/lib/supabase/client";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import { createEntry, createWishlistItem, upsertCafe } from "./actions";
 import { NearbyPanel, type NearbyState } from "./nearby-panel";
 import { PinPicker } from "./pin-picker-loader";
@@ -47,7 +48,12 @@ export function EntryWizard({
   const router = useRouter();
   const [step, setStep] = useState<Step>(initialCafe || droppedPin ? "confirm" : "find");
   const [error, setError] = useState<string | null>(null);
+  // `saving` still covers the confirm step, where finishing re-renders into a
+  // different step rather than navigating away — so releasing it there is
+  // correct. The two committing actions get their own one-shot guards.
   const [saving, setSaving] = useState(false);
+  const { busy: savingEntry, submit: submitEntry } = useSubmitOnce();
+  const { busy: savingWishlist, submit: submitWishlist } = useSubmitOnce();
 
   // find
   const [query, setQuery] = useState("");
@@ -249,70 +255,75 @@ export function EntryWizard({
     });
   };
 
-  const handleSaveEntry = async () => {
+  const handleSaveEntry = () => {
+    // Checked before the guard locks: a failure here never reached the
+    // network, so flashing the button through "Saving…" would be a lie.
     if (!cafe) return;
     if (!itemName.trim()) {
       setError("Item name is required.");
       return;
     }
-    setSaving(true);
     setError(null);
 
-    let photoPath: string | null = null;
-    if (photoFile) {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        const ext = photoFile.name.split(".").pop() || "jpg";
-        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
-          .from("entry-photos")
-          .upload(path, photoFile, { contentType: photoFile.type });
-        if (uploadError) {
-          setSaving(false);
-          setError(uploadError.message);
-          return;
+    return submitEntry(async () => {
+      let photoPath: string | null = null;
+      if (photoFile) {
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          const ext = photoFile.name.split(".").pop() || "jpg";
+          const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+          const { error: uploadError } = await supabase.storage
+            .from("entry-photos")
+            .upload(path, photoFile, { contentType: photoFile.type });
+          if (uploadError) {
+            setError(uploadError.message);
+            return false;
+          }
+          photoPath = path;
         }
-        photoPath = path;
       }
-    }
 
-    const result = await createEntry({
-      cafeId: cafe.id,
-      clubIds: selectedClubIds,
-      entryType,
-      itemName: itemName.trim(),
-      rating,
-      comment: comment.trim() || null,
-      photoPath,
-      loggedDate,
+      const result = await createEntry({
+        cafeId: cafe.id,
+        clubIds: selectedClubIds,
+        entryType,
+        itemName: itemName.trim(),
+        rating,
+        comment: comment.trim() || null,
+        photoPath,
+        loggedDate,
+      });
+
+      if ("error" in result) {
+        setError(result.error);
+        return false;
+      }
+      // Committed. Stay locked through the navigation — see useSubmitOnce.
+      router.push("/?saved=1");
+      return true;
     });
-
-    setSaving(false);
-    if ("error" in result) {
-      setError(result.error);
-      return;
-    }
-    router.push("/?saved=1");
   };
 
-  const handleSaveWishlist = async () => {
+  const handleSaveWishlist = () => {
     if (!cafe) return;
-    setSaving(true);
     setError(null);
-    const result = await createWishlistItem({
-      cafeId: cafe.id,
-      clubIds: selectedClubIds,
-      note: wishlistNote.trim() || null,
+
+    return submitWishlist(async () => {
+      const result = await createWishlistItem({
+        cafeId: cafe.id,
+        clubIds: selectedClubIds,
+        note: wishlistNote.trim() || null,
+      });
+      if ("error" in result) {
+        setError(result.error);
+        return false;
+      }
+      router.push("/?saved=1");
+      return true;
     });
-    setSaving(false);
-    if ("error" in result) {
-      setError(result.error);
-      return;
-    }
-    router.push("/?saved=1");
   };
 
   return (
@@ -543,8 +554,8 @@ export function EntryWizard({
           <ShareTargetPicker clubs={clubs} selected={selectedClubIds} onChange={setSelectedClubIds} />
 
           {error && <p className="text-sm text-rust">{error}</p>}
-          <Button type="button" disabled={saving} onClick={handleSaveEntry}>
-            {saving ? "Saving…" : "Save"}
+          <Button type="button" disabled={savingEntry} onClick={handleSaveEntry}>
+            {savingEntry ? "Saving…" : "Save"}
           </Button>
         </>
       )}
@@ -572,8 +583,8 @@ export function EntryWizard({
           <ShareTargetPicker clubs={clubs} selected={selectedClubIds} onChange={setSelectedClubIds} />
 
           {error && <p className="text-sm text-rust">{error}</p>}
-          <Button type="button" disabled={saving} onClick={handleSaveWishlist}>
-            {saving ? "Saving…" : "Save"}
+          <Button type="button" disabled={savingWishlist} onClick={handleSaveWishlist}>
+            {savingWishlist ? "Saving…" : "Save"}
           </Button>
         </>
       )}

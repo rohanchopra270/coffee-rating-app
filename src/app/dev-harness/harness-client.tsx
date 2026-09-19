@@ -10,6 +10,7 @@ import { RatingDial } from "@/components/rating-dial";
 import { RatingTypeFilter, type EntryTypeFilter } from "@/components/rating-type-filter";
 import { ShareTargetPicker } from "@/components/share-target-picker";
 import { periodLabel, type PeriodFilter } from "@/lib/period-filter";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 
 export function DialHarness() {
   const [value, setValue] = useState(5);
@@ -190,6 +191,42 @@ export function GrindingInlineHarness() {
     >
       <h2>GrindingLoader (inline)</h2>
       <GrindingLoader variant="inline" label="Loading the map…" />
+    </section>
+  );
+}
+
+// useSubmitOnce, driven against a stand-in for "server action, then a slow
+// navigation". Both halves of its contract are observable here: the call
+// counter proves two taps in one frame produce one submit, and `busy`
+// staying set after a success proves the button is never handed back while
+// the navigation it triggered is still in flight — which is the window that
+// let a second tap write a duplicate entry.
+export function SubmitOnceHarness() {
+  const { busy, submit } = useSubmitOnce();
+  const [calls, setCalls] = useState(0);
+  const [succeeds, setSucceeds] = useState(true);
+
+  const run = () =>
+    submit(async () => {
+      setCalls((c) => c + 1);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      return succeeds;
+    });
+
+  return (
+    <section data-testid="submit-once-section">
+      <h2>useSubmitOnce</h2>
+      <button type="button" data-testid="submit-once-will-succeed" onClick={() => setSucceeds(true)}>
+        will succeed
+      </button>
+      <button type="button" data-testid="submit-once-will-fail" onClick={() => setSucceeds(false)}>
+        will fail
+      </button>
+      <button type="button" data-testid="submit-once-go" disabled={busy} onClick={run}>
+        {busy ? "Saving…" : "Save"}
+      </button>
+      <output data-testid="submit-once-calls">{calls}</output>
+      <output data-testid="submit-once-busy">{busy ? "busy" : "idle"}</output>
     </section>
   );
 }

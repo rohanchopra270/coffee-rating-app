@@ -5,6 +5,7 @@ import L from "leaflet";
 import { useEffect, useState } from "react";
 import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
 import { Button } from "@/components/ui/button";
+import { TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_URL } from "@/lib/map-tiles";
 
 const DEFAULT_CENTER: [number, number] = [51.5074, -0.1278];
 
@@ -47,8 +48,9 @@ export function PinPicker({
       <div className="h-64 w-full overflow-hidden rounded-2xl border border-border">
         <MapContainer center={center} zoom={14} className="h-full w-full">
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+            attribution={TILE_ATTRIBUTION}
+            url={TILE_URL}
+            maxZoom={TILE_MAX_ZOOM}
           />
           <ClickCapture onPick={(lat, lng) => setPicked([lat, lng])} />
           {picked && <Marker position={picked} icon={pinIcon()} />}

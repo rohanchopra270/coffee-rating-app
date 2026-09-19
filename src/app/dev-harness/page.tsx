@@ -12,6 +12,7 @@ import {
   NearbyHarness,
   PeriodHarness,
   ShareTargetHarness,
+  SubmitOnceHarness,
 } from "./harness-client";
 import { MapHarness } from "./map-harness";
 
@@ -72,6 +73,7 @@ export default function HarnessPage() {
       <NearbyHarness />
       <GrindingLoaderHarness />
       <GrindingInlineHarness />
+      <SubmitOnceHarness />
       <section data-testid="feed-section">
         <h2>Feed items</h2>
         <ul>
