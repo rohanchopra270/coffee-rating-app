@@ -26,6 +26,7 @@ export type NearbyCafe = {
   distanceM: number;
   /** Set when the cafe is already in our own database. */
   savedId?: string;
+  createdBy?: string | null;
 };
 
 // "The lookup failed" and "the lookup worked, there's nothing here" are
@@ -101,7 +102,14 @@ function dedupe(cafes: NearbyCafe[]): NearbyCafe[] {
   return kept;
 }
 
-export type SavedCafe = { id: string; name: string; lat: number; lng: number; address: string | null };
+export type SavedCafe = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  address: string | null;
+  createdBy?: string | null;
+};
 
 /** Saved cafes come first when deduping, so picking one reuses its record. */
 export function mergeNearby(

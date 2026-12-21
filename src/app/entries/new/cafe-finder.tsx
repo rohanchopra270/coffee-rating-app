@@ -3,12 +3,12 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { fetchNearbyCafes, mergeNearby, type NearbyCafe, SEARCH_RADIUS_M } from "@/lib/nearby-cafes";
+import { fetchNearbyCafes, mergeNearby, type NearbyCafe, type SavedCafe, SEARCH_RADIUS_M } from "@/lib/nearby-cafes";
 import { createClient } from "@/lib/supabase/client";
 import { NearbyPanel, type NearbyState } from "./nearby-panel";
 import { PinPicker } from "./pin-picker-loader";
 
-type ExistingCafe = { id: string; name: string; lat: number; lng: number; address: string | null };
+type ExistingCafe = SavedCafe;
 type NominatimResult = { place_id: number; display_name: string; name?: string; lat: string; lon: string };
 
 export type CafeCandidate = {
@@ -18,6 +18,8 @@ export type CafeCandidate = {
   lat: number;
   lng: number;
   address: string | null;
+  /** Who added it, for an existing cafe: only they can rename it. */
+  createdBy?: string | null;
 };
 
 async function fetchSavedCafesNear(lat: number, lng: number): Promise<ExistingCafe[]> {
@@ -26,7 +28,7 @@ async function fetchSavedCafesNear(lat: number, lng: number): Promise<ExistingCa
   const lngPad = latPad / Math.max(Math.cos((lat * Math.PI) / 180), 0.01);
   const { data } = await createClient()
     .from("cafes")
-    .select("id, name, lat, lng, address")
+    .select("id, name, lat, lng, address, createdBy:created_by")
     .gte("lat", lat - latPad)
     .lte("lat", lat + latPad)
     .gte("lng", lng - lngPad)
@@ -112,7 +114,7 @@ export function useCafeFinder(active: boolean) {
     const supabase = createClient();
     const { data } = await supabase
       .from("cafes")
-      .select("id, name, lat, lng, address")
+      .select("id, name, lat, lng, address, createdBy:created_by")
       .ilike("name", `%${q}%`)
       .limit(5);
     setExistingResults((data as ExistingCafe[]) ?? []);
@@ -167,7 +169,7 @@ export function CafeFinder({
   } = finder;
 
   const pickExisting = (c: ExistingCafe) => {
-    onPick({ source: "existing", id: c.id, name: c.name, lat: c.lat, lng: c.lng, address: c.address });
+    onPick({ source: "existing", id: c.id, name: c.name, lat: c.lat, lng: c.lng, address: c.address, createdBy: c.createdBy });
   };
 
   const pickSearchResult = (r: NominatimResult) => {
@@ -183,7 +185,15 @@ export function CafeFinder({
 
   const pickNearby = (c: NearbyCafe) => {
     if (c.savedId) {
-      onPick({ source: "existing", id: c.savedId, name: c.name, lat: c.lat, lng: c.lng, address: c.address });
+      onPick({
+        source: "existing",
+        id: c.savedId,
+        name: c.name,
+        lat: c.lat,
+        lng: c.lng,
+        address: c.address,
+        createdBy: c.createdBy,
+      });
       return;
     }
     // Not yet a row in our own cafes table — same "search" provenance as a

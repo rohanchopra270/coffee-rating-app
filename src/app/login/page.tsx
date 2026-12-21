@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { signIn } from "./actions";
+import { DemoButton } from "./demo-button";
 
 export default async function LoginPage({
   searchParams,
@@ -38,6 +39,10 @@ export default async function LoginPage({
             Create an account
           </Link>
         </p>
+
+        <div className="mt-6 border-t border-border pt-6">
+          <DemoButton />
+        </div>
       </Card>
     </main>
   );

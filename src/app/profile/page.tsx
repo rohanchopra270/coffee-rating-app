@@ -152,11 +152,19 @@ export default async function ProfilePage() {
         <section className="flex flex-col gap-3">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Settings</h2>
           <Card className="flex flex-col gap-4">
-            <div>
-              <p className="text-xs text-muted">Email</p>
-              <p className="text-sm text-foreground">{user!.email}</p>
-            </div>
-            <PasswordResetButton />
+            {user!.is_anonymous ? (
+              <p className="text-sm text-muted">
+                You&apos;re in the demo. Sign out to create an account of your own.
+              </p>
+            ) : (
+              <>
+                <div>
+                  <p className="text-xs text-muted">Email</p>
+                  <p className="text-sm text-foreground">{user!.email}</p>
+                </div>
+                <PasswordResetButton />
+              </>
+            )}
           </Card>
         </section>
       </main>

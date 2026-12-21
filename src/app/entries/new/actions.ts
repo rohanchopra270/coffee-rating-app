@@ -18,6 +18,29 @@ type Cafe = { id: string; name: string; lat: number; lng: number };
 type CafeResult = { error: string } | { cafe: Cafe };
 type MutationResult = { error: string } | { ok: true };
 
+// A cafe's name is shared by everyone, so only the person who added it can
+// change it (the database enforces the same rule). Anyone else simply keeps
+// the name it has.
+async function reuseCafe(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  cafeId: string,
+  name: string,
+): Promise<CafeResult> {
+  const { data, error } = await supabase
+    .from("cafes")
+    .select("id, name, lat, lng, created_by")
+    .eq("id", cafeId)
+    .single();
+  if (error) return { error: error.message };
+  const { created_by: createdBy, ...cafe } = data;
+  if (createdBy !== userId || cafe.name === name) return { cafe };
+
+  const { error: renameError } = await supabase.from("cafes").update({ name }).eq("id", cafeId);
+  if (renameError) return { error: renameError.message };
+  return { cafe: { ...cafe, name } };
+}
+
 export async function upsertCafe(input: CafeInput): Promise<CafeResult> {
   const supabase = await createClient();
   const {
@@ -26,14 +49,7 @@ export async function upsertCafe(input: CafeInput): Promise<CafeResult> {
   if (!user) return { error: "Not authenticated" };
 
   if (input.mode === "existing") {
-    const { data, error } = await supabase
-      .from("cafes")
-      .update({ name: input.name })
-      .eq("id", input.id)
-      .select("id, name, lat, lng")
-      .single();
-    if (error) return { error: error.message };
-    return { cafe: data };
+    return reuseCafe(supabase, user.id, input.id, input.name);
   }
 
   // Before inserting, check whether this place is already on the map.
@@ -64,17 +80,7 @@ export async function upsertCafe(input: CafeInput): Promise<CafeResult> {
   });
 
   if (duplicate) {
-    // Reuse it, but honour the name the user just typed — the confirm step
-    // treats the name field as editable for exactly this reason, and an
-    // existing pick behaves the same way.
-    const { data, error } = await supabase
-      .from("cafes")
-      .update({ name: input.name })
-      .eq("id", duplicate.id)
-      .select("id, name, lat, lng")
-      .single();
-    if (error) return { error: error.message };
-    return { cafe: data };
+    return reuseCafe(supabase, user.id, duplicate.id, input.name);
   }
 
   const { data, error } = await supabase

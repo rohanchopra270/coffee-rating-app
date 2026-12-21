@@ -28,7 +28,7 @@ export default async function NewEntryPage({
   if (cafeId) {
     const { data } = await supabase
       .from("cafes")
-      .select("id, name, lat, lng, address")
+      .select("id, name, lat, lng, address, createdBy:created_by")
       .eq("id", cafeId)
       .maybeSingle();
     initialCafe = data ?? null;
@@ -46,7 +46,7 @@ export default async function NewEntryPage({
 
   return (
     <main className="mx-auto flex w-full min-h-0 max-w-lg flex-1 flex-col overflow-y-auto p-4">
-      <EntryWizard clubs={clubs} initialCafe={initialCafe} droppedPin={droppedPin} />
+      <EntryWizard userId={user!.id} clubs={clubs} initialCafe={initialCafe} droppedPin={droppedPin} />
     </main>
   );
 }
