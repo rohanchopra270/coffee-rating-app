@@ -71,6 +71,25 @@ body {
   }
 }
 
+/* iPhones style date and month boxes as native buttons, which forces
+   content-box sizing: padding and border are added on top of `width: 100%`, so
+   the box ran 34px past its card. Only dropping the native look turns that off.
+   Without it an empty box loses its height and the text is centred, so both
+   are put back. Desktop browsers don't do this, so check changes on a phone. */
+@layer base {
+  input[type="date"],
+  input[type="month"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.5rem;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
 /* Long-pressing the map means "drop a bean here" (spec #entry-flow), and
    that only works if the browser doesn't claim the gesture first. Leaflet's
    own CSS sets user-select:none on tiles and markers but never on the
