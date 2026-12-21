@@ -7,6 +7,8 @@
 A mobile-first web app for logging coffees and pastries on a shared map. Score a cup out of 10, add a
 photo and tasting notes, and share it with private Coffee Clubs.
 
+[![CI](https://github.com/rohanchopra270/coffee-rating-app/actions/workflows/ci.yml/badge.svg)](https://github.com/rohanchopra270/coffee-rating-app/actions/workflows/ci.yml)
+
 **[Live app](https://coffee-rating-app-eight.vercel.app)** ·
 [Product spec](docs/coffee-connoisseur-spec.html) ·
 [Database migrations](supabase/migrations)
@@ -27,7 +29,7 @@ photo and tasting notes, and share it with private Coffee Clubs.
 | Map | Leaflet, with OpenStreetMap tiles, Nominatim search and Overpass for nearby cafes |
 | Backend | Supabase: Postgres, Auth and Storage |
 | Testing | Vitest, Playwright, and a SQL suite for the access rules |
-| Delivery | Vercel, plus a multi-stage Docker build |
+| Delivery | GitHub Actions, Vercel, and a multi-stage Docker build |
 
 ## How it fits together
 
@@ -84,8 +86,13 @@ npm test            # logic: scoring colours, dial geometry, cafe matching, filt
 npm run test:e2e    # the interface in Chromium, on phone and desktop sizes
 ```
 
-`supabase/tests/rls.sql` checks the access rules. Run it on a non-production database after changing any
-policy: a rule that shares too much still compiles, lints and builds.
+```bash
+supabase/tests/run-local.sh   # the access rules, on any local Postgres
+```
+
+That builds a throwaway database from the migrations and tries to break the privacy rules. Run it after
+changing any policy: a rule that shares too much still compiles, lints and builds. All of these, plus the
+Docker build, run on every pull request.
 
 The browser tests use `/dev-harness`, a page of real components with sample data that is unavailable in
 production. They don't cover signed-in pages end to end. Keep the base URL as `localhost`: Next's dev
