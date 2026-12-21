@@ -216,7 +216,7 @@ export function EntryWizard({
 
       {step === "confirm" && candidate && (
         <>
-          <button type="button" onClick={() => setStep("find")} className="text-xs text-muted underline">
+          <button type="button" onClick={() => setStep("find")} className="self-start text-xs text-muted underline">
             Back
           </button>
           <h1 className="text-lg font-semibold text-foreground">Confirm cafe</h1>
@@ -246,7 +246,7 @@ export function EntryWizard({
 
       {step === "type-photo" && (
         <>
-          <button type="button" onClick={() => setStep("confirm")} className="text-xs text-muted underline">
+          <button type="button" onClick={() => setStep("confirm")} className="self-start text-xs text-muted underline">
             Back
           </button>
           <h1 className="text-lg font-semibold text-foreground">{cafe?.name}</h1>
@@ -335,7 +335,7 @@ export function EntryWizard({
 
       {step === "rate" && (
         <>
-          <button type="button" onClick={() => setStep("type-photo")} className="text-xs text-muted underline">
+          <button type="button" onClick={() => setStep("type-photo")} className="self-start text-xs text-muted underline">
             Back
           </button>
           <h1 className="text-lg font-semibold text-foreground">Score it</h1>
@@ -378,7 +378,7 @@ export function EntryWizard({
 
       {step === "wishlist" && (
         <>
-          <button type="button" onClick={() => setStep("confirm")} className="text-xs text-muted underline">
+          <button type="button" onClick={() => setStep("confirm")} className="self-start text-xs text-muted underline">
             Back
           </button>
           <h1 className="text-lg font-semibold text-foreground">Add {cafe?.name} to wishlist</h1>
