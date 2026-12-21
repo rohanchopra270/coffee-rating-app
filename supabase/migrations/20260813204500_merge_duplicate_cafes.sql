@@ -1,4 +1,4 @@
--- Coffee Grindr — one cafe row per real place
+-- Coffee Connoisseur — one cafe row per real place
 --
 -- Logging a second coffee somewhere already on the map inserted a second
 -- cafe row at byte-identical coordinates (the same search result picked

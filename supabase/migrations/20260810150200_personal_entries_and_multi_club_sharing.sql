@@ -1,4 +1,4 @@
--- Coffee Grindr — personal "My Map" entries + multi-club sharing
+-- Coffee Connoisseur — personal "My Map" entries + multi-club sharing
 --
 -- Until now every entry/wishlist item belonged to exactly one club
 -- (entries.club_id, not null in practice). This migration replaces that

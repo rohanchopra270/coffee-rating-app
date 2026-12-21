@@ -1,4 +1,4 @@
--- Coffee Grindr — let the club owner rename or delete a club
+-- Coffee Connoisseur — let the club owner rename or delete a club
 --
 -- Same SECURITY DEFINER RPC pattern as create_club/join_club/
 -- regenerate_invite_code (20260807190000_club_rpc_functions.sql,

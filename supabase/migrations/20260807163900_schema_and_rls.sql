@@ -1,5 +1,5 @@
--- Coffee Grindr — core schema + RLS
--- Source: docs/coffee-grindr-spec.html #schema and #rls
+-- Coffee Connoisseur — core schema + RLS
+-- Source: docs/coffee-connoisseur-spec.html #schema and #rls
 
 create extension if not exists "pgcrypto";
 

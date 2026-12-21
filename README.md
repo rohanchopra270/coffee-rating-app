@@ -33,7 +33,7 @@ won't interfere with local dev hot reload.
 
 ## Supabase
 
-Project: `coffee-grindr` in the Supabase dashboard, from before the rename (region `eu-west-2`). Migrations live in `supabase/migrations/` and were
+Project ref: `ktfmvtkrbozjnlwjqufv` (region `eu-west-2`). Migrations live in `supabase/migrations/` and were
 applied directly to the project:
 
 - `20260807163900_schema_and_rls.sql` — `clubs`, `club_members`, `cafes`, `entries`,

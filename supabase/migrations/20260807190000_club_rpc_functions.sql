@@ -1,4 +1,4 @@
--- Coffee Grindr — club creation / invite-code joining
+-- Coffee Connoisseur — club creation / invite-code joining
 --
 -- `clubs` is member-only readable (see 20260807163900_schema_and_rls.sql),
 -- which means a non-member can never plain-SELECT a club by invite_code to
