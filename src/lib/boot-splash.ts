@@ -21,8 +21,13 @@ export function shouldShowBootSplash(pathname: string): boolean {
 }
 
 // Floor on how long the splash stays up, measured from navigation start
-// rather than from mount.
-export const MIN_VISIBLE_MS = 450;
+// rather than from mount. Long enough for the beans to be seen: some of this
+// is spent before the first paint, so about a second and a half is on screen.
+export const MIN_VISIBLE_MS = 2000;
+
+// The same idea for "Let's get grinding", held on the server while it saves.
+// Opening the map takes a further moment on top.
+export const MIN_GRINDING_MS = 1500;
 
 // How much longer to hold the splash, given how long the user has already
 // been waiting. On a fast load this stops it flashing past in two frames; on

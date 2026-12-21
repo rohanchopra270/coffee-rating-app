@@ -9,6 +9,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 import { useSubmitOnce } from "@/lib/use-submit-once";
+import { upsertCafe } from "../../new/actions";
+import { CafeFinder, type CafeCandidate, useCafeFinder } from "../../new/cafe-finder";
 import { deleteEntry, updateEntry } from "../actions";
 
 type ClubOption = { id: string; name: string };
@@ -17,6 +19,7 @@ type EditableEntry = {
   id: string;
   cafeId: string | null;
   cafeName: string;
+  cafePoint: [number, number] | null;
   entryType: "coffee" | "pastry";
   itemName: string;
   rating: number;
@@ -46,6 +49,12 @@ export function EditEntryForm({ clubs, entry }: { clubs: ClubOption[]; entry: Ed
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(entry.photoUrl);
 
+  // null = staying at the current cafe. Saved with everything else, so nothing
+  // is created or moved if the user backs out.
+  const [newCafe, setNewCafe] = useState<CafeCandidate | null>(null);
+  const [choosingCafe, setChoosingCafe] = useState(false);
+  const finder = useCafeFinder(choosingCafe);
+
   const [error, setError] = useState<string | null>(null);
   // Save and delete share one guard: both end in a navigation away from
   // this form, and neither should be startable while the other is running.
@@ -71,6 +80,10 @@ export function EditEntryForm({ clubs, entry }: { clubs: ClubOption[]; entry: Ed
       setError("Item name is required.");
       return;
     }
+    if (newCafe && !newCafe.name.trim()) {
+      setError("Give the new location a cafe name.");
+      return;
+    }
     setError(null);
 
     return submitSave(async () => {
@@ -94,6 +107,23 @@ export function EditEntryForm({ clubs, entry }: { clubs: ClubOption[]; entry: Ed
         }
       }
 
+      let cafeId = newCafe?.id;
+      if (newCafe && !cafeId) {
+        const saved = await upsertCafe({
+          mode: "new",
+          name: newCafe.name.trim(),
+          lat: newCafe.lat,
+          lng: newCafe.lng,
+          address: newCafe.address,
+          source: newCafe.source === "manual" ? "manual" : "search",
+        });
+        if ("error" in saved) {
+          setError(saved.error);
+          return false;
+        }
+        cafeId = saved.cafe.id;
+      }
+
       const result = await updateEntry({
         entryId: entry.id,
         clubIds: selectedClubIds,
@@ -103,13 +133,15 @@ export function EditEntryForm({ clubs, entry }: { clubs: ClubOption[]; entry: Ed
         comment: comment.trim() || null,
         photoPath: nextPhotoPath,
         loggedDate,
+        cafeId,
       });
 
       if ("error" in result) {
         setError(result.error);
         return false;
       }
-      router.push(entry.cafeId ? `/cafes/${entry.cafeId}` : "/");
+      const destination = cafeId ?? entry.cafeId;
+      router.push(destination ? `/cafes/${destination}` : "/");
       router.refresh();
       return true;
     });
@@ -136,7 +168,67 @@ export function EditEntryForm({ clubs, entry }: { clubs: ClubOption[]; entry: Ed
         Back
       </button>
       <h1 className="text-lg font-semibold text-foreground">Edit entry</h1>
-      <p className="text-sm text-muted">{entry.cafeName}</p>
+
+      <section aria-label="Location" className="flex flex-col gap-2">
+        <span className="text-sm font-medium text-foreground">Location</span>
+        {choosingCafe ? (
+          <div className="flex flex-col gap-3 rounded-2xl border border-border p-3">
+            <CafeFinder
+              finder={finder}
+              pinStart={entry.cafePoint ?? undefined}
+              onPick={(picked) => {
+                setNewCafe(picked);
+                setChoosingCafe(false);
+                setError(null);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => setChoosingCafe(false)}
+              className="self-start py-1 text-xs text-muted underline underline-offset-2"
+            >
+              Keep current location
+            </button>
+          </div>
+        ) : (
+          <>
+            {newCafe && !newCafe.id ? (
+              <Input
+                aria-label="Cafe name"
+                placeholder="Cafe name"
+                value={newCafe.name}
+                onChange={(e) => setNewCafe({ ...newCafe, name: e.target.value })}
+              />
+            ) : (
+              <p className="text-sm text-foreground">{newCafe?.name ?? entry.cafeName}</p>
+            )}
+            {newCafe && (
+              <p className="text-xs text-muted">
+                {newCafe.address ?? (newCafe.source === "manual" ? "Dropped pin" : "Already on the map")}. Moves
+                from {entry.cafeName} when you save.
+              </p>
+            )}
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => setChoosingCafe(true)}
+                className="py-1 text-sm font-medium text-foreground underline underline-offset-2"
+              >
+                Change location
+              </button>
+              {newCafe && (
+                <button
+                  type="button"
+                  onClick={() => setNewCafe(null)}
+                  className="py-1 text-sm text-muted underline underline-offset-2"
+                >
+                  Undo
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </section>
 
       <div className="flex gap-2">
         {(["coffee", "pastry"] as const).map((t) => (
@@ -238,7 +330,7 @@ export function EditEntryForm({ clubs, entry }: { clubs: ClubOption[]; entry: Ed
 
       {error && <p className="text-sm text-rust">{error}</p>}
 
-      <Button type="button" disabled={saving} onClick={handleSave}>
+      <Button type="button" disabled={saving || choosingCafe} onClick={handleSave}>
         {saving ? "Saving…" : "Save changes"}
       </Button>
 

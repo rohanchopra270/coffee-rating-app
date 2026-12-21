@@ -15,7 +15,7 @@ export default async function EditEntryPage({ params }: { params: Promise<{ id: 
   const { data: entry } = await supabase
     .from("entries")
     .select(
-      "id, cafe_id, user_id, entry_type, item_name, rating, comment, photo_url, logged_date, cafes(name), entry_clubs(club_id)",
+      "id, cafe_id, user_id, entry_type, item_name, rating, comment, photo_url, logged_date, cafes(name, lat, lng), entry_clubs(club_id)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -48,6 +48,7 @@ export default async function EditEntryPage({ params }: { params: Promise<{ id: 
           id: entry.id,
           cafeId: entry.cafe_id,
           cafeName: entry.cafes?.name ?? "this cafe",
+          cafePoint: entry.cafes ? [entry.cafes.lat, entry.cafes.lng] : null,
           entryType: entry.entry_type === "pastry" ? "pastry" : "coffee",
           itemName: entry.item_name,
           rating: entry.rating ?? 5,

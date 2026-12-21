@@ -4,9 +4,9 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, startTransition, useEffect, useOptimistic, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from "react-leaflet";
-import { Chip } from "@/components/chip";
+import { ClubFilter } from "@/components/club-filter";
 import { PlusIcon } from "@/components/icons";
 import { PeriodPicker } from "@/components/period-picker";
 import { RatingTypeFilter } from "@/components/rating-type-filter";
@@ -14,6 +14,7 @@ import { beansBounds, beansKey } from "@/lib/map-bounds";
 import { TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_URL } from "@/lib/map-tiles";
 import { periodToParams } from "@/lib/period-filter";
 import { ratingColor } from "@/lib/rating-color";
+import { LocateButton } from "./locate-button";
 import type { CafeBean, ClubOption, EntrySummary, MapFilters } from "./types";
 
 // Final fallback when GPS is denied and the profile has no home_city — London.
@@ -287,7 +288,7 @@ export function MapView({
   beans,
   clubs,
   homeCity,
-  filters,
+  filters: savedFilters,
   justSaved,
 }: {
   beans: CafeBean[];
@@ -297,6 +298,10 @@ export function MapView({
   justSaved: boolean;
 }) {
   const router = useRouter();
+  // Applying a filter is a server round trip. Showing the choice immediately
+  // is what tells the user their tap landed.
+  const [filters, showFilters] = useOptimistic(savedFilters);
+  const [map, setMap] = useState<L.Map | null>(null);
   const [here, setHere] = useState<[number, number] | null>(null);
   const [center, setCenter] = useState<[number, number] | null>(null);
   const [citySearch, setCitySearch] = useState("");
@@ -357,7 +362,10 @@ export function MapView({
       period,
       ...(periodValue ? { periodValue } : {}),
     });
-    router.push(`/?${qs.toString()}`);
+    startTransition(() => {
+      showFilters(merged);
+      router.push(`/?${qs.toString()}`);
+    });
   };
 
   const handleCitySearch = async (e: FormEvent) => {
@@ -393,36 +401,25 @@ export function MapView({
         </div>
       )}
 
-      <div className="absolute inset-x-0 top-0 z-[1000] flex flex-col gap-2 p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Chip active={filters.club === "mine"} onClick={() => updateFilters({ club: "mine" })}>
-            My Map
-          </Chip>
-          {/* "All", not "All clubs": it now includes personal My Map entries
-              too, so labelling it by clubs would misdescribe the set. */}
-          <Chip active={filters.club === "all"} onClick={() => updateFilters({ club: "all" })}>
-            All
-          </Chip>
-          {clubs.map((c) => (
-            <Chip key={c.id} active={filters.club === c.id} onClick={() => updateFilters({ club: c.id })}>
-              {c.name}
-            </Chip>
-          ))}
+      {/* The overlay itself ignores touches, so gaps between controls belong to
+          the map; each control opts back in. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex flex-col gap-2 p-3 *:pointer-events-auto">
+        <ClubFilter clubs={clubs} value={filters.club} onChange={(club) => updateFilters({ club })}>
           <Link
             href="/clubs"
             aria-label="Create or join a club"
-            className="flex items-center rounded-full bg-surface-sunken px-2.5 py-1.5 text-foreground shadow-sm"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-sunken text-foreground shadow-sm"
           >
             <PlusIcon className="h-4 w-4" />
           </Link>
           <button
             type="button"
             onClick={() => setFiltersOpen((v) => !v)}
-            className="ml-auto rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground shadow-sm"
+            className="ml-auto min-h-9 rounded-full border border-border bg-surface px-3.5 text-xs font-medium text-foreground shadow-sm"
           >
             Filters
           </button>
-        </div>
+        </ClubFilter>
 
         <form onSubmit={handleCitySearch} className="flex items-center gap-2">
           <input
@@ -467,6 +464,7 @@ export function MapView({
           now, and leaving Leaflet's mobile-Safari-only version on would fire
           a second synthetic contextmenu just after ours. */}
       <MapContainer
+        ref={setMap}
         center={initialCenter}
         zoom={13}
         className="absolute inset-0"
@@ -576,13 +574,16 @@ export function MapView({
         />
       )}
 
-      <Link
-        href="/entries/new"
-        className="absolute bottom-6 right-6 z-[1000] flex h-14 w-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg"
-        aria-label="Add coffee"
-      >
-        <PlusIcon className="h-6 w-6" />
-      </Link>
+      <div className="absolute bottom-6 right-6 z-[1000] flex gap-3">
+        <LocateButton map={map} onLocated={setHere} />
+        <Link
+          href="/entries/new"
+          className="flex h-14 w-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg"
+          aria-label="Add coffee"
+        >
+          <PlusIcon className="h-6 w-6" />
+        </Link>
+      </div>
     </div>
   );
 }

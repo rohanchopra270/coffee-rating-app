@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { EditEntryForm } from "../entries/[id]/edit/edit-entry-form";
 import { NearbyPanel, type NearbyState } from "../entries/new/nearby-panel";
 import { Avatar } from "@/components/avatar";
 import { Chip } from "@/components/chip";
+import { ClubFilter } from "@/components/club-filter";
 import { GrindingLoader } from "@/components/grinding-loader";
 import { PeriodPicker } from "@/components/period-picker";
 import { RatingDial } from "@/components/rating-dial";
@@ -227,6 +229,58 @@ export function SubmitOnceHarness() {
       </button>
       <output data-testid="submit-once-calls">{calls}</output>
       <output data-testid="submit-once-busy">{busy ? "busy" : "idle"}</output>
+    </section>
+  );
+}
+
+const FEW_CLUBS = ["Club A", "Club B"].map((name) => ({ id: name, name }));
+const MANY_CLUBS = [
+  "Bristol Coffee Crew",
+  "SoS Coffee Club",
+  "Stokes Croft Regulars",
+  "Flat White Society",
+  "Sunday Pastry Club",
+  "The Early Grinders",
+].map((name) => ({ id: name, name }));
+
+export function ClubFilterHarness() {
+  const [club, setClub] = useState("mine");
+  const [many, setMany] = useState(false);
+  return (
+    <section data-testid="club-filter-section" style={{ width: 340 }}>
+      <h2>ClubFilter</h2>
+      <button type="button" onClick={() => setMany((v) => !v)}>
+        toggle many
+      </button>
+      <ClubFilter clubs={many ? MANY_CLUBS : FEW_CLUBS} value={club} onChange={setClub}>
+        <button type="button">Filters</button>
+      </ClubFilter>
+      <output data-testid="club-filter-value">{club}</output>
+    </section>
+  );
+}
+
+export function EditEntryHarness() {
+  return (
+    <section data-testid="edit-entry-section">
+      <h2>EditEntryForm</h2>
+      <EditEntryForm
+        clubs={[]}
+        entry={{
+          id: "e1",
+          cafeId: "cafe-high",
+          cafeName: "Wrong Cafe",
+          cafePoint: [51.4641, -2.5894],
+          entryType: "coffee",
+          itemName: "Flat white",
+          rating: 8,
+          comment: null,
+          photoPath: null,
+          photoUrl: null,
+          loggedDate: "2026-08-01",
+          clubIds: [],
+        }}
+      />
     </section>
   );
 }

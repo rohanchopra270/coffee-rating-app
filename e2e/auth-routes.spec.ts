@@ -68,7 +68,7 @@ test.describe("PWA", () => {
     const res = await request.get("/manifest.webmanifest");
     expect(res.ok()).toBeTruthy();
     const manifest = await res.json();
-    expect(manifest.name).toBe("Coffee Grindr");
+    expect(manifest.name).toBe("Coffee Connoisseur");
     expect(manifest.display).toBe("standalone");
     expect(manifest.start_url).toBe("/");
     expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(

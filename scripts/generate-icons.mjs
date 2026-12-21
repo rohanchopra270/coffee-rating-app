@@ -1,11 +1,11 @@
-// Rasterizes public/coffee-grindr-logo.svg into the PWA/app icon sizes.
+// Rasterizes public/coffee-connoisseur-logo.svg into the PWA/app icon sizes.
 // Re-run with `node scripts/generate-icons.mjs` whenever the logo changes.
 import sharp from "sharp";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const source = path.join(root, "public", "coffee-grindr-logo.svg");
+const source = path.join(root, "public", "coffee-connoisseur-logo.svg");
 const outDir = path.join(root, "public", "icons");
 
 const targets = [

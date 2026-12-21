@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Chip } from "@/components/chip";
+import { startTransition, useOptimistic, useState } from "react";
+import { ClubFilter } from "@/components/club-filter";
 import { PeriodPicker } from "@/components/period-picker";
 import { RatingTypeFilter, type EntryTypeFilter } from "@/components/rating-type-filter";
 import type { ClubOption } from "@/lib/coffee-data";
@@ -10,8 +10,9 @@ import { periodToParams, type PeriodFilter } from "@/lib/period-filter";
 
 type Filters = { club: string; minRating: number; maxRating: number; type: EntryTypeFilter; period: PeriodFilter };
 
-export function FeedFilters({ clubs, filters }: { clubs: ClubOption[]; filters: Filters }) {
+export function FeedFilters({ clubs, filters: savedFilters }: { clubs: ClubOption[]; filters: Filters }) {
   const router = useRouter();
+  const [filters, showFilters] = useOptimistic(savedFilters); // see map-view.tsx
   const [open, setOpen] = useState(false);
 
   const update = (next: Partial<Filters>) => {
@@ -25,32 +26,23 @@ export function FeedFilters({ clubs, filters }: { clubs: ClubOption[]; filters: 
       period,
       ...(periodValue ? { periodValue } : {}),
     });
-    router.push(`/feed?${qs.toString()}`);
+    startTransition(() => {
+      showFilters(merged);
+      router.push(`/feed?${qs.toString()}`);
+    });
   };
 
   return (
     <div className="flex flex-col gap-2 border-b border-border bg-surface p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Chip active={filters.club === "mine"} onClick={() => update({ club: "mine" })}>
-          My Map
-        </Chip>
-        {/* "All" includes personal My Map entries — see map-view.tsx. */}
-        <Chip active={filters.club === "all"} onClick={() => update({ club: "all" })}>
-          All
-        </Chip>
-        {clubs.map((c) => (
-          <Chip key={c.id} active={filters.club === c.id} onClick={() => update({ club: c.id })}>
-            {c.name}
-          </Chip>
-        ))}
+      <ClubFilter clubs={clubs} value={filters.club} onChange={(club) => update({ club })}>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="ml-auto rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground"
+          className="ml-auto min-h-9 rounded-full border border-border px-3.5 text-xs font-medium text-foreground"
         >
           Filters
         </button>
-      </div>
+      </ClubFilter>
       {open && (
         <>
           <RatingTypeFilter

@@ -72,7 +72,7 @@ test.describe("map", () => {
   });
 
   test("create-or-join-club shortcut uses an icon, not a raw '+' character", async ({ page }) => {
-    const shortcut = page.getByRole("link", { name: "Create or join a club" });
+    const shortcut = page.getByTestId("map-section").getByRole("link", { name: "Create or join a club" });
     await expect(shortcut).toHaveAttribute("href", "/clubs");
     await expect(shortcut.locator("svg")).toBeVisible();
     expect((await shortcut.textContent())?.trim()).toBe("");

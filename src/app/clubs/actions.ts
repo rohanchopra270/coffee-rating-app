@@ -74,3 +74,16 @@ export async function deleteClub(formData: FormData) {
 
   redirect("/clubs?club_deleted=1");
 }
+
+export async function leaveClub(formData: FormData) {
+  const clubId = String(formData.get("club_id") ?? "");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("leave_club", { p_club_id: clubId });
+
+  if (error) {
+    redirect(`/clubs?error=${encodeURIComponent(error.message)}`);
+  }
+
+  redirect("/clubs?left=1");
+}

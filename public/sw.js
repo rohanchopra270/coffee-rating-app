@@ -2,7 +2,7 @@
 // below). The activate handler deletes every cache whose key isn't the
 // current one, so bumping this name is what evicts the bad entries from
 // devices that already installed v1.
-const CACHE_NAME = "coffee-grindr-shell-v2";
+const CACHE_NAME = "coffee-connoisseur-shell-v3";
 
 // "/" is deliberately NOT precached as a navigation response. It's only used
 // as the offline fallback, fetched fresh at install time.

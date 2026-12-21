@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Coffee Grindr — build &amp; deploy guide</title>
+<title>Coffee Connoisseur — build &amp; deploy guide</title>
 <style>
   :root {
     --charcoal: #2C2C2A;
@@ -131,7 +131,7 @@
   <main>
 
     <header class="doc-header">
-      <div class="label">Companion to coffee-grindr-spec.html</div>
+      <div class="label">Companion to coffee-connoisseur-spec.html</div>
       <h1>Build &amp; deploy <span>guide</span></h1>
       <div class="sub">How to turn the spec into a running app on your iPhone, using Claude to build it — and how to keep changing it afterward.</div>
     </header>
@@ -232,9 +232,9 @@
     <section id="deploy">
       <h2>Deploying to your iPhone</h2>
       <ol class="flow-steps">
-        <li><h4>Deploy to Vercel</h4><p>Connect your GitHub repo; Vercel builds and hosts it at a URL like <code>coffee-grindr.vercel.app</code>.</p></li>
+        <li><h4>Deploy to Vercel</h4><p>Connect your GitHub repo; Vercel builds and hosts it at a URL like <code>coffee-connoisseur.vercel.app</code>.</p></li>
         <li><h4>Open the URL in Safari on iPhone</h4><p>Not Chrome — iOS's "Add to Home Screen" PWA support is specifically tied to Safari.</p></li>
-        <li><h4>Tap Share → Add to Home Screen</h4><p>Name it "Coffee Grindr," confirm. It now behaves like an installed app: its own icon, full-screen launch, no address bar.</p></li>
+        <li><h4>Tap Share → Add to Home Screen</h4><p>Keep the suggested name, "Connoisseur" (the full name is cut off under the icon), confirm. It now behaves like an installed app: its own icon, full-screen launch, no address bar.</p></li>
         <li><h4>Send the URL to your friend</h4><p>Same steps on their phone — they sign up, and once they're added to a Coffee Club (via your invite code), they're sharing your map.</p></li>
       </ol>
     </section>
@@ -249,7 +249,7 @@
         <li><h4>Vercel auto-deploys</h4><p>Usually live within a minute or two of the push, no manual step required.</p></li>
         <li><h4>Refresh on your phone</h4><p>Close and reopen the app (or pull to refresh, depending on your service worker's cache strategy) to pick up the new version.</p></li>
       </ol>
-      <p>This means you can genuinely keep iterating on Coffee Grindr indefinitely — new features, fixes, or entire new sections of the spec — using the same Claude-assisted, section-by-section workflow you used to build it the first time.</p>
+      <p>This means you can genuinely keep iterating on Coffee Connoisseur indefinitely — new features, fixes, or entire new sections of the spec — using the same Claude-assisted, section-by-section workflow you used to build it the first time.</p>
     </section>
 
     <section id="native">
@@ -265,7 +265,7 @@
     </section>
 
     <footer>
-      Coffee Grindr build &amp; deploy guide · pairs with coffee-grindr-spec.html · hand any single section to a model along with the relevant spec section for focused, scoped builds.
+      Coffee Connoisseur build &amp; deploy guide · pairs with coffee-connoisseur-spec.html · hand any single section to a model along with the relevant spec section for focused, scoped builds.
     </footer>
 
   </main>

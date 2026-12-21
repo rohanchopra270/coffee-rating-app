@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useState } from "react";
-import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { Button } from "@/components/ui/button";
 import { TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_URL } from "@/lib/map-tiles";
 
@@ -24,34 +24,48 @@ function ClickCapture({ onPick }: { onPick: (lat: number, lng: number) => void }
   return null;
 }
 
+// MapContainer only reads `center` when it mounts, so a location that arrives
+// later has to move the map itself.
+function Recenter({ to }: { to: [number, number] | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (to) map.setView(to);
+  }, [map, to]);
+  return null;
+}
+
 export function PinPicker({
+  start,
   onConfirm,
   onCancel,
 }: {
+  /** Where to open. Without it, the user's location. */
+  start?: [number, number];
   onConfirm: (lat: number, lng: number) => void;
   onCancel: () => void;
 }) {
-  const [center, setCenter] = useState<[number, number]>(DEFAULT_CENTER);
+  const [here, setHere] = useState<[number, number] | null>(null);
   const [picked, setPicked] = useState<[number, number] | null>(null);
 
   useEffect(() => {
-    if (!("geolocation" in navigator)) return;
+    if (start || !("geolocation" in navigator)) return;
     navigator.geolocation.getCurrentPosition(
-      (pos) => setCenter([pos.coords.latitude, pos.coords.longitude]),
+      (pos) => setHere([pos.coords.latitude, pos.coords.longitude]),
       () => {},
       { timeout: 8000 },
     );
-  }, []);
+  }, [start]);
 
   return (
     <div className="flex flex-col gap-3">
       <div className="h-64 w-full overflow-hidden rounded-2xl border border-border">
-        <MapContainer center={center} zoom={14} className="h-full w-full">
+        <MapContainer center={start ?? DEFAULT_CENTER} zoom={start ? 17 : 14} className="h-full w-full">
           <TileLayer
             attribution={TILE_ATTRIBUTION}
             url={TILE_URL}
             maxZoom={TILE_MAX_ZOOM}
           />
+          <Recenter to={here} />
           <ClickCapture onPick={(lat, lng) => setPicked([lat, lng])} />
           {picked && <Marker position={picked} icon={pinIcon()} />}
         </MapContainer>

@@ -14,6 +14,8 @@ export async function updateEntry(input: {
   comment: string | null;
   photoPath: string | null;
   loggedDate: string;
+  /** Only when moving the entry to a different cafe. */
+  cafeId?: string;
 }): Promise<MutationResult> {
   const supabase = await createClient();
   const {
@@ -35,6 +37,7 @@ export async function updateEntry(input: {
     p_photo_url: input.photoPath as string,
     p_logged_date: input.loggedDate,
     p_club_ids: input.clubIds,
+    ...(input.cafeId ? { p_cafe_id: input.cafeId } : {}),
   });
   if (error) return { error: error.message };
 

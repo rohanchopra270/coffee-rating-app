@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design tokens — spec docs/coffee-grindr-spec.html #design-system.
+/* Design tokens — spec docs/coffee-connoisseur-spec.html #design-system.
    The rating ramp (rust/amber/olive/moss) is reserved for data (beans,
    dials, rating badges) and should not be used as general chrome. */
 :root {
@@ -40,6 +40,35 @@ body {
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Touching a control should only ever press it. By default a phone treats
+   button text like any other text, so a slightly long press raised the text
+   cursor and selection handles instead of a tap. `manipulation` drops the
+   double-tap-to-zoom gesture, which otherwise makes the browser wait before
+   treating a touch as a tap. */
+@layer base {
+  a,
+  button,
+  select,
+  label,
+  [role="slider"] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  a,
+  button,
+  select {
+    touch-action: manipulation;
+  }
+  button,
+  select {
+    -webkit-touch-callout: none;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
 }
 
 /* Long-pressing the map means "drop a bean here" (spec #entry-flow), and
@@ -90,7 +119,7 @@ body {
 }
 
 /* Falling-beans loader (src/components/grinding-loader.tsx): beans drop from
-   above and land in the Coffee Grindr cup, which fills as they do. Shown
+   above and land in the Coffee Connoisseur cup, which fills as they do. Shown
    while a slow action is in flight — see the welcome screen's
    "Let's get grinding", where the server action plus the navigation to the
    map is the lag this covers. */
