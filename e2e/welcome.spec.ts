@@ -14,10 +14,10 @@ test.describe("welcome screen", () => {
   test("renders the brand header and all three walkthrough sections", async ({ page }) => {
     const section = page.getByTestId("welcome-section");
     await expect(section.getByRole("heading", { name: "Coffee Connoisseur" })).toBeVisible();
-    await expect(section.getByText("rate it, date it, snap it, map it")).toBeVisible();
-    await expect(section.getByRole("heading", { name: "Bean there? Log it." })).toBeVisible();
-    await expect(section.getByRole("heading", { name: "Populate the map" })).toBeVisible();
-    await expect(section.getByRole("heading", { name: "Share with your Coffee Club" })).toBeVisible();
+    await expect(section.getByText("sip it, score it, snap it, map it")).toBeVisible();
+    await expect(section.getByRole("heading", { name: "Bean there? Review it." })).toBeVisible();
+    await expect(section.getByRole("heading", { name: "Curate your map" })).toBeVisible();
+    await expect(section.getByRole("heading", { name: "Compare notes with your Coffee Club" })).toBeVisible();
   });
 
   // The legend dots must be colour-identical to the real rating ramp, not an
@@ -43,7 +43,7 @@ test.describe("welcome screen", () => {
 
   test("has a single dismiss action wired to a real form submit, not a link", async ({ page }) => {
     const section = page.getByTestId("welcome-section");
-    const cta = section.getByRole("button", { name: "Let's get grinding →" });
+    const cta = section.getByRole("button", { name: "Begin the tasting →" });
     await expect(cta).toBeVisible();
     await expect(cta).toHaveAttribute("type", "submit");
   });

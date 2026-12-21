@@ -27,7 +27,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Coffee Connoisseur",
   description:
-    "rate it, date it, snap it, map it — a shared, map-based coffee & pastry journal for friend groups.",
+    "sip it, score it, snap it, map it — a shared, map-based coffee & pastry tasting journal for friend groups.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

@@ -114,7 +114,7 @@ export default async function CafeDetailPage({ params }: { params: Promise<{ id:
         </Link>
 
         {entries.length === 0 && wishlistItems.length === 0 && (
-          <p className="text-sm text-muted">No entries yet — be the first.</p>
+          <p className="text-sm text-muted">No verdicts yet. Yours could be the first.</p>
         )}
 
         {entries.length > 0 && (

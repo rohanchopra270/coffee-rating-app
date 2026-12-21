@@ -14,5 +14,5 @@ import { GrindingLoader } from "@/components/grinding-loader";
 // the header and tab bar are real and should stay where they are.
 export const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
   ssr: false,
-  loading: () => <GrindingLoader variant="inline" label="Loading the map…" />,
+  loading: () => <GrindingLoader variant="inline" label="Consulting the map…" />,
 });

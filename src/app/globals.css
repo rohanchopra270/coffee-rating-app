@@ -121,7 +121,7 @@ body {
 /* Falling-beans loader (src/components/grinding-loader.tsx): beans drop from
    above and land in the Coffee Connoisseur cup, which fills as they do. Shown
    while a slow action is in flight — see the welcome screen's
-   "Let's get grinding", where the server action plus the navigation to the
+   "Begin the tasting", where the server action plus the navigation to the
    map is the lag this covers. */
 @keyframes grind-bean-fall {
   0% {

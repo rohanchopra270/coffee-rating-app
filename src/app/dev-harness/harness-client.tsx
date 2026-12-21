@@ -192,7 +192,7 @@ export function GrindingInlineHarness() {
       style={{ height: 320, display: "flex", flexDirection: "column" }}
     >
       <h2>GrindingLoader (inline)</h2>
-      <GrindingLoader variant="inline" label="Loading the map…" />
+      <GrindingLoader variant="inline" label="Consulting the map…" />
     </section>
   );
 }

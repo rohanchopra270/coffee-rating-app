@@ -26,7 +26,7 @@ const CUP_BODY = "M50 104 L110 104 L103 156 Q80 163 57 156 Z";
 // for the case where the surrounding chrome is real and should stay put —
 // the map area with its header and tab bar still visible around it.
 export function GrindingLoader({
-  label = "Grinding…",
+  label = "Preparing your tasting…",
   variant = "takeover",
 }: {
   label?: string;

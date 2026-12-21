@@ -25,7 +25,7 @@ export function shouldShowBootSplash(pathname: string): boolean {
 // is spent before the first paint, so about a second and a half is on screen.
 export const MIN_VISIBLE_MS = 2000;
 
-// The same idea for "Let's get grinding", held on the server while it saves.
+// The same idea for "Begin the tasting", held on the server while it saves.
 // Opening the map takes a further moment on top.
 export const MIN_GRINDING_MS = 1500;
 
