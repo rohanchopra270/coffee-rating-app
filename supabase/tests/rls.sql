@@ -73,6 +73,13 @@ insert into public.wishlist_item_clubs (wishlist_item_id, club_id) values
   ('ffffffff-0000-4000-8000-00000000000a','cccccccc-0000-4000-8000-00000000000a')
 on conflict do nothing;
 
+-- Two of B's photos: one on an entry shared to Club A, one on a Club B entry.
+update public.entries set photo_url = 'bbbbbbbb-0000-4000-8000-000000000002/shared.jpg' where id = 'eeeeeeee-0000-4000-8000-00000000000d';
+update public.entries set photo_url = 'bbbbbbbb-0000-4000-8000-000000000002/private.jpg' where id = 'eeeeeeee-0000-4000-8000-00000000000b';
+insert into storage.objects (bucket_id, name, owner) values
+  ('entry-photos','bbbbbbbb-0000-4000-8000-000000000002/shared.jpg','bbbbbbbb-0000-4000-8000-000000000002'),
+  ('entry-photos','bbbbbbbb-0000-4000-8000-000000000002/private.jpg','bbbbbbbb-0000-4000-8000-000000000002');
+
 -- ---------- reads, as user A (member of Club A only, so far) ----------
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
@@ -103,8 +110,7 @@ begin
     select 'A sees the test cafe (global read)', count(*)::int, 1
       from public.cafes where id = 'dddddddd-0000-4000-8000-00000000000c'
     union all
-    -- Same reasoning for profiles — globally readable for attribution.
-    select 'A sees both test profiles (attribution)', count(*)::int, 2 from public.profiles
+    select 'A sees only own profile while sharing no club with B', count(*)::int, 1 from public.profiles
       where id in ('aaaaaaaa-0000-4000-8000-000000000001','bbbbbbbb-0000-4000-8000-000000000002')
     union all
     -- Privacy property (spec #rls "entry_clubs_select"): A is only a
@@ -124,6 +130,22 @@ begin
       raise notice 'PASS: % (got %)', r.check, r.got;
     end if;
   end loop;
+end $$;
+
+-- ---------- photos, as user A ----------
+do $$
+declare got int;
+begin
+  select count(*)::int into got from storage.objects where bucket_id = 'entry-photos' and name like '%/shared.jpg';
+  if got <> 1 then raise exception 'FAIL: A cannot see the photo on an entry shared with them, got %', got; end if;
+  select count(*)::int into got from storage.objects where bucket_id = 'entry-photos' and name like '%/private.jpg';
+  if got <> 0 then raise exception 'FAIL: A sees a photo from a club they are not in'; end if;
+
+  -- Claiming someone's photo on your own entry must not unlock it.
+  update public.entries set photo_url = 'bbbbbbbb-0000-4000-8000-000000000002/private.jpg' where id = 'eeeeeeee-0000-4000-8000-00000000000c';
+  select count(*)::int into got from storage.objects where bucket_id = 'entry-photos' and name like '%/private.jpg';
+  if got <> 0 then raise exception 'FAIL: A unlocked B''s photo through an entry of their own'; end if;
+  raise notice 'PASS: photos are visible only with their entry';
 end $$;
 
 -- ---------- writes, as user A ----------
@@ -217,6 +239,10 @@ begin
   select count(*)::int into got from public.entries where id = 'eeeeeeee-0000-4000-8000-00000000000b';
   if got <> 1 then raise exception 'FAIL: A still can''t see B''s club-B entry after joining, got %', got; end if;
   raise notice 'PASS: A now sees B''s club-B entry';
+
+  select count(*)::int into got from public.profiles where id = 'bbbbbbbb-0000-4000-8000-000000000002';
+  if got <> 1 then raise exception 'FAIL: A can''t see a fellow member''s profile'; end if;
+  raise notice 'PASS: fellow members see each other''s profiles';
 
   select count(*)::int into got from public.entry_clubs where entry_id = 'eeeeeeee-0000-4000-8000-00000000000d';
   if got <> 2 then raise exception 'FAIL: A should see both share rows now, got %', got; end if;
@@ -374,6 +400,7 @@ reset role;
 -- inserted directly (no real file behind them), so bypass it for cleanup.
 set local session_replication_role = replica;
 delete from storage.objects where bucket_id = 'avatars' and name like 'aaaaaaaa-0000-4000-8000-000000000001/%';
+delete from storage.objects where bucket_id = 'entry-photos' and name like 'bbbbbbbb-0000-4000-8000-000000000002/%';
 set local session_replication_role = default;
 
 -- entry_clubs/wishlist_item_clubs have no ON DELETE CASCADE (matching the

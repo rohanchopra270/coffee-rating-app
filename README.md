@@ -1,124 +1,111 @@
+<img src="public/coffee-connoisseur-logo.svg" width="72" alt="">
+
 # Coffee Connoisseur
 
-sip it, score it, snap it, map it — a shared, map-based coffee & pastry tasting journal for friend groups.
+**sip it, score it, snap it, map it**
 
-See [`docs/coffee-connoisseur-spec.html`](docs/coffee-connoisseur-spec.html) for the full build spec and
-[`docs/coffee-connoisseur-build-guide.html`](docs/coffee-connoisseur-build-guide.html) for how to build and deploy it.
+A mobile-first web app for logging coffees and pastries on a shared map. Score a cup out of 10, add a
+photo and tasting notes, and share it with private Coffee Clubs.
 
-## Status
+[![CI](https://github.com/rohanchopra270/coffee-rating-app/actions/workflows/ci.yml/badge.svg)](https://github.com/rohanchopra270/coffee-rating-app/actions/workflows/ci.yml)
 
-Foundation only — Supabase schema/RLS and the Next.js PWA scaffold are in place. No screens have
-been built yet; they'll be built section-by-section against the spec (see the build guide's
-"Building modularly with Claude" section).
+**[Live app](https://coffee-rating-app-eight.vercel.app)** ·
+[Product spec](docs/coffee-connoisseur-spec.html) ·
+[Database migrations](supabase/migrations)
+
+## What it does
+
+- **Map:** every cafe is a coffee bean, coloured by its average score. Zoom in and photos orbit it.
+- **Quick logging:** search, pick from cafes near you, or hold the map to drop a bean.
+- **Coffee Clubs:** private groups joined by invite code. Share an entry with none, one or several.
+- **Feed and filters:** by club, score, date and type.
+- **Installable:** add it to a phone's home screen and it runs full screen.
 
 ## Stack
 
-- **Frontend:** Next.js (App Router, TypeScript, Tailwind CSS), configured as an installable PWA
-  (manifest, service worker, icons)
-- **Backend:** Supabase (Postgres + Auth + Storage), schema and RLS policies in
-  [`supabase/migrations`](supabase/migrations)
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript, Tailwind CSS 4 |
+| Map | Leaflet, with OpenStreetMap tiles, Nominatim search and Overpass for nearby cafes |
+| Backend | Supabase: Postgres, Auth and Storage |
+| Testing | Vitest, Playwright, and a SQL suite for the access rules |
+| Delivery | GitHub Actions, Vercel, and a multi-stage Docker build |
 
-## Local development
+## How it fits together
+
+```mermaid
+flowchart LR
+  Phone["Phone or browser (PWA)"] --> Next["Next.js on Vercel or Docker"]
+  Next -->|"signed in as the user"| DB[("Supabase Postgres + RLS")]
+  Phone -->|"photo upload"| Storage["Supabase Storage + RLS"]
+  Phone --> OSM["OpenStreetMap: tiles, search, nearby"]
+```
+
+Every query runs as the signed-in user, never with an admin key. Privacy is therefore enforced by the
+database, and a bug in the app can't show someone a club they aren't in.
+
+## Engineering highlights
+
+- **Privacy lives in the database.** Postgres Row Level Security decides who can read each entry, photo
+  and profile. [A SQL test suite](supabase/tests/rls.sql) signs in as two users and tries to cross the
+  boundary: reading another club's entries, forging an author, rejoining without an invite.
+- **Changes that must succeed together do.** Saving an entry with its shares, or an owner leaving a club
+  and handing it over, each runs as one database transaction.
+- **One tap, one entry.** Slow navigation once let a second tap save a duplicate. Submissions now lock
+  synchronously and stay locked until the next screen appears.
+- **One bean per cafe.** Repeat visits are matched by distance and normalised name, so an average score
+  isn't split between two pins.
+- **Location that doesn't keep you waiting.** The map moves on a rough position at once and corrects
+  itself when the precise GPS fix arrives.
+
+## Run it
+
+You need a Supabase project with the [migrations](supabase/migrations) applied in order.
 
 ```bash
+cp .env.example .env.local   # add your Supabase URL and publishable key
 npm install
-cp .env.example .env.local   # fill in your Supabase project URL + publishable key
-npm run dev
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-The service worker only registers in production builds (`npm run build && npm run start`), so it
-won't interfere with local dev hot reload.
-
-## Supabase
-
-Project ref: `ktfmvtkrbozjnlwjqufv` (region `eu-west-2`). Migrations live in `supabase/migrations/` and were
-applied directly to the project:
-
-- `20260807163900_schema_and_rls.sql` — `clubs`, `club_members`, `cafes`, `entries`,
-  `wishlist_items`, `profiles`, and their RLS policies
-- `20260807164000_entry_photos_storage.sql` — the `entry-photos` storage bucket and its policies
-
-RLS follows the spec's core rule: a user may read or write a row if they're a member of the club
-it belongs to. A few write policies (on `clubs` and `club_members`) aren't spelled out in the
-spec's `#rls` section — see the comments in the migration for what was inferred and why.
-
-The membership check goes through the `is_club_member()` / `is_club_owner()` `SECURITY DEFINER`
-helpers rather than an inline subquery. The spec's `#rls` pseudo-code is correct as prose but
-cannot be implemented literally: a policy on `club_members` that itself selects from
-`club_members` recurses forever (Postgres `42P17`), which took down every page in the app. See
-`20260807200000_fix_rls_infinite_recursion.sql`.
-
-## Tests
-
-Three layers, each covering something the others structurally cannot:
+Or in Docker, including in a GitHub codespace:
 
 ```bash
-npm test          # vitest — pure logic (rating ramp, dial geometry, avatars, timestamps)
-npm run test:e2e  # playwright — the app in real Chromium
+docker compose --env-file .env.local up --build
 ```
 
-`npm run test:e2e` boots the dev server itself, so no separate step is needed. Two environment
-gotchas are baked into `playwright.config.ts` and worth knowing before you change it:
+The two `NEXT_PUBLIC_*` values are compiled into the browser bundle, so changing them means rebuilding
+the image. Anywhere other than `localhost`, serve it over HTTPS (location and the service worker need
+it) and add the address to the redirect URLs in Supabase Auth. In a codespace, sign in with an existing
+account, because sign-up emails link to `localhost`.
 
-- The base URL must be **`localhost`**, not `127.0.0.1`. Next's dev server treats them as
-  different origins and answers `403` to asset requests carrying an unexpected `Origin`. That
-  fails silently — the HTML renders, some JS chunks don't, and hydration never completes.
-- Where Chromium is preinstalled (some sandboxes), the config points at that binary instead of
-  downloading a second copy that may not match the installed `@playwright/test`.
-
-Browser tests drive components through `/dev-harness`, a fixture-only route that renders the real
-client components with no backend. It is double-gated out of production: the middleware refuses it
-and the page itself calls `notFound()`. Note that App Router excludes folders whose names start
-with `_` from routing entirely, so it can't be named `__harness`.
-
-What this does **not** cover: authenticated pages end to end. Those need a live Supabase, so query
-correctness is covered by the RLS suite below instead of through the browser.
-
-### Verifying RLS
-
-`supabase/tests/rls.sql` seeds two users in two clubs and asserts the isolation boundary —
-cross-club reads blocked, cross-club writes blocked, author forgery blocked, invite-code joining
-and owner-only code rotation working — then deletes everything it created. Run it after any
-change to policies or the club RPCs. This suite is the only thing that checks the privacy model:
-a policy that silently over-shares still compiles, lints, and builds clean.
-
-### Types
-
-`src/lib/database.types.ts` is generated from the live schema and the Supabase clients are
-parameterised with it, so query shapes are checked at compile time. Regenerate after any
-migration:
+## Test it
 
 ```bash
-npx supabase gen types typescript --project-id ktfmvtkrbozjnlwjqufv > src/lib/database.types.ts
+npm test            # logic: scoring colours, dial geometry, cafe matching, filters
+npm run test:e2e    # the interface in Chromium, on phone and desktop sizes
 ```
-
-Avoid `as unknown as` on query results — it silences exactly the errors these types exist to
-catch. (A hand-written cast was hiding an invalid `profiles` embed on the clubs page: PostgREST
-can't join `club_members` to `profiles`, because `user_id` references `auth.users`.)
-
-## Running in a container
 
 ```bash
-docker compose --env-file .env.local up --build   # http://localhost:3000, or set WEB_PORT
+supabase/tests/run-local.sh   # the access rules, on any local Postgres
 ```
 
-This also works in a GitHub codespace with no extra setup: open port 3000 from the Ports tab. Sign in
-with an existing account there, because sign-up emails link to `localhost`.
+That builds a throwaway database from the migrations and tries to break the privacy rules. Run it after
+changing any policy: a rule that shares too much still compiles, lints and builds. All of these, plus the
+Docker build, run on every pull request.
 
-Supabase stays hosted; the container is only the Next.js server. The two `NEXT_PUBLIC_*` values are
-compiled into the browser bundle, so changing them means rebuilding the image, not restarting it.
-The build downloads the Google fonts, so it needs internet access.
+The browser tests use `/dev-harness`, a page of real components with sample data that is unavailable in
+production. They don't cover signed-in pages end to end. Keep the base URL as `localhost`: Next's dev
+server blocks assets requested from `127.0.0.1`.
 
-Anywhere other than `localhost`, serve it over HTTPS (location and the service worker both require
-it) and add the site's address to the redirect URLs in Supabase Auth, or sign-up emails won't link
-back to it.
+After a migration, regenerate the types:
 
-The Vercel deployment doesn't use any of this.
+```bash
+npx supabase gen types typescript --project-id <project-ref> > src/lib/database.types.ts
+```
 
-## Deploying
+## How it was built
 
-Push to GitHub and connect the repo to Vercel; see the build guide's
-[deploy section](docs/coffee-connoisseur-build-guide.html#deploy) for the full flow, including adding
-the app to an iPhone home screen as a PWA.
+Designed and directed by [Rohan Chopra](https://github.com/rohanchopra270), who set the product, made the
+design decisions and tested it on real phones. The code was written with Claude Code, working from the
+[product spec](docs/coffee-connoisseur-spec.html) and reviewed through pull requests.

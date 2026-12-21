@@ -666,8 +666,10 @@ select: auth.role() = 'authenticated'
 -- insert: any authenticated user (covers manual pin-drop)
 -- update (rename): open decision — see "Open decisions" below
 
--- profiles: globally readable (needed for attribution on shared entries/pins)
-select: auth.role() = 'authenticated'
+-- entry photos: readable by whoever can read the entry they're attached to
+
+-- profiles: readable by the owner and anyone they share a club with
+select: profiles.id = auth.uid() or shares_club_with(profiles.id)
 -- writable only by the profile's own owner
 insert/update: profiles.id = auth.uid()
 </code></pre>
