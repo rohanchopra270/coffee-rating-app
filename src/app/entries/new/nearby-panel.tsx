@@ -13,7 +13,7 @@ export type NearbyState =
   | { status: "idle" }
   | { status: "locating" }
   | { status: "loading" }
-  | { status: "ready"; cafes: NearbyCafe[] }
+  | { status: "ready"; cafes: NearbyCafe[]; savedOnly?: boolean }
   | { status: "denied" }
   | { status: "failed" };
 
@@ -67,7 +67,7 @@ export function NearbyPanel({
       case "failed":
         return (
           <NearbyNote onRetry={onRetry}>
-            OpenStreetMap didn&apos;t answer. Search by name above, or drop a pin.
+            The map services aren&apos;t answering. Search by name above, or drop a pin.
           </NearbyNote>
         );
       case "ready":
@@ -75,23 +75,33 @@ export function NearbyPanel({
           return <NearbyNote onRetry={onRetry}>No cafes mapped within {SEARCH_RADIUS_M}m of you.</NearbyNote>;
         }
         return (
-          <ul className="flex flex-col gap-1">
-            {state.cafes.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  onClick={() => onPick(c)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface-sunken px-3 py-2 text-left text-sm text-foreground"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate">{c.name}</span>
-                    {c.address && <span className="block truncate text-xs text-muted">{c.address}</span>}
-                  </span>
-                  <span className="flex-shrink-0 text-xs text-muted">{formatDistance(c.distanceM)}</span>
+          <>
+            {state.savedOnly && (
+              <p className="flex flex-wrap gap-x-2 text-xs text-muted">
+                The map services aren&apos;t answering, so these are only cafes already logged.
+                <button type="button" onClick={onRetry} className="font-medium text-foreground underline underline-offset-2">
+                  Try again
                 </button>
-              </li>
-            ))}
-          </ul>
+              </p>
+            )}
+            <ul className="flex flex-col gap-1">
+              {state.cafes.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => onPick(c)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface-sunken px-3 py-2 text-left text-sm text-foreground"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate">{c.name}</span>
+                      {c.address && <span className="block truncate text-xs text-muted">{c.address}</span>}
+                    </span>
+                    <span className="flex-shrink-0 text-xs text-muted">{formatDistance(c.distanceM)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         );
     }
   };

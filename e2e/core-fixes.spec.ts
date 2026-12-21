@@ -116,10 +116,19 @@ test.describe("nearby cafe panel", () => {
     await expect(panel.getByText(/Location is off/)).toBeVisible();
 
     await page.getByTestId("nearby-state-failed").click();
-    await expect(panel.getByText(/OpenStreetMap didn.t answer/)).toBeVisible();
+    await expect(panel.getByText(/map services aren.t answering/)).toBeVisible();
 
     await page.getByTestId("nearby-state-empty").click();
     await expect(panel.getByText(/No cafes mapped within \d+m/)).toBeVisible();
+  });
+
+  test("still offers cafes already logged when the map services are down", async ({ page }) => {
+    await page.getByTestId("nearby-state-saved-only").click();
+    const panel = page.getByTestId("nearby-panel");
+    await expect(panel.getByText(/only cafes already logged/)).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+    await panel.getByRole("button", { name: /Restore Cafe/ }).click();
+    await expect(page.getByTestId("nearby-picked")).toHaveText("Restore Cafe");
   });
 
   test("retry is wired, not decorative", async ({ page }) => {

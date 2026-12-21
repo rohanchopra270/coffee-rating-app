@@ -113,6 +113,16 @@ const NEARBY_STATES: { key: string; state: NearbyState }[] = [
   { key: "failed", state: { status: "failed" } },
   { key: "empty", state: { status: "ready", cafes: [] } },
   {
+    key: "saved-only",
+    state: {
+      status: "ready",
+      savedOnly: true,
+      cafes: [
+        { id: "saved:1", savedId: "1", name: "Restore Cafe", lat: 51.4641, lng: -2.5894, address: null, distanceM: 60 },
+      ],
+    },
+  },
+  {
     key: "ready",
     state: {
       status: "ready",
