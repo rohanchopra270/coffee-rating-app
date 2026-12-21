@@ -1,0 +1,13 @@
+# docker compose --env-file .env.local up --build
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?set it in .env.local}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?set it in .env.local}
+    image: coffee-grindr
+    init: true
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    restart: unless-stopped
