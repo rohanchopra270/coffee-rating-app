@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Poppins } from "next/font/google";
 import { AppBootSplash } from "./app-boot-splash";
+import { RefreshOnReturn } from "./refresh-on-return";
 import { ServiceWorkerRegister } from "./sw-register";
 import "./globals.css";
 
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             stacking-context fight; it's `fixed inset-0` and removes itself
             once the app has hydrated. */}
         <AppBootSplash />
+        <RefreshOnReturn />
         <ServiceWorkerRegister />
       </body>
     </html>

@@ -344,6 +344,146 @@ begin
   raise notice 'PASS: ownership passes to the longest-standing member';
 end $$;
 
+-- ---------- cafes belong to whoever added them ----------
+do $$
+declare got int;
+begin
+  update public.cafes set name = 'Renamed by A' where id = 'dddddddd-0000-4000-8000-00000000000d';
+  get diagnostics got = row_count;
+  if got <> 1 then raise exception 'FAIL: A cannot rename a cafe they added'; end if;
+end $$;
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
+do $$
+declare got int;
+begin
+  update public.cafes set name = 'hacked', lat = 0 where id = 'dddddddd-0000-4000-8000-00000000000d';
+  get diagnostics got = row_count;
+  if got <> 0 then raise exception 'FAIL: B renamed a cafe A added'; end if;
+  raise notice 'PASS: only the creator can rename or move a cafe';
+end $$;
+
+-- ---------- demo visitors ----------
+reset role;
+insert into auth.users (id, aud, role, is_anonymous, created_at) values
+  ('99999999-0000-4000-8000-000000000001','authenticated','authenticated',true,now()),
+  ('99999999-0000-4000-8000-000000000002','authenticated','authenticated',true,now());
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"99999999-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":true}';
+select public.start_demo();
+select public.start_demo(); -- a double tap must not seed twice
+
+do $$
+declare got int;
+begin
+  select count(*)::int into got from public.entries;
+  if got <> 5 then raise exception 'FAIL: guest should see exactly their 5 sample entries, got %', got; end if;
+  select count(*)::int into got from public.cafes where not is_demo;
+  if got <> 0 then raise exception 'FAIL: guest sees % real cafes', got; end if;
+  select count(*)::int into got from public.cafes;
+  if got <> 5 then raise exception 'FAIL: guest should see the 5 sample cafes, got %', got; end if;
+  select count(*)::int into got from public.profiles;
+  if got <> 1 then raise exception 'FAIL: guest sees % profiles', got; end if;
+  select count(*)::int into got from public.clubs;
+  if got <> 1 then raise exception 'FAIL: guest sees % clubs', got; end if;
+  raise notice 'PASS: a guest sees only their own sample world';
+end $$;
+
+do $$
+begin
+  perform public.join_club('TESTBBBB');
+  raise exception 'FAIL: guest joined a real club';
+exception when others then
+  if sqlerrm like 'Create an account%' then raise notice 'PASS: guests cannot join real clubs';
+  else raise exception 'FAIL: unexpected error %', sqlerrm; end if;
+end $$;
+
+do $$
+begin
+  insert into storage.objects (bucket_id, name) values ('entry-photos','99999999-0000-4000-8000-000000000001/x.jpg');
+  raise exception 'FAIL: guest uploaded a file';
+exception when insufficient_privilege then
+  raise notice 'PASS: guests cannot upload files';
+end $$;
+
+do $$
+begin
+  insert into public.cafes (name, lat, lng, source, created_by, is_demo)
+  values ('Sneaky', 1, 1, 'manual', auth.uid(), false);
+  raise exception 'FAIL: guest added a cafe to the real map';
+exception when insufficient_privilege then
+  raise notice 'PASS: guests cannot add to the real map';
+end $$;
+
+-- Same name and place as a real cafe: allowed, and invisible outside the demo.
+insert into public.cafes (name, lat, lng, source, created_by)
+values ('Shared Test Cafe', 51.45, -2.59, 'manual', auth.uid());
+
+do $$
+declare got int;
+begin
+  update public.cafes set name = 'hacked' where created_by is null;
+  get diagnostics got = row_count;
+  if got <> 0 then raise exception 'FAIL: guest renamed a shared sample cafe'; end if;
+end $$;
+
+set local request.jwt.claims = '{"sub":"99999999-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":true}';
+do $$
+declare got int;
+begin
+  select count(*)::int into got from public.cafes;
+  if got <> 5 then raise exception 'FAIL: one guest sees another''s cafe'; end if;
+  select count(*)::int into got from public.entries;
+  if got <> 0 then raise exception 'FAIL: one guest sees another''s entries'; end if;
+  raise notice 'PASS: guests cannot see each other';
+end $$;
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$
+declare got int;
+begin
+  select count(*)::int into got from public.cafes where is_demo;
+  if got <> 0 then raise exception 'FAIL: a real user sees % demo cafes', got; end if;
+  raise notice 'PASS: real users never see demo cafes';
+end $$;
+
+do $$
+begin
+  perform public.start_demo();
+  raise exception 'FAIL: a real account was filled with demo data';
+exception when others then
+  if sqlerrm = 'The demo is only for visitors' then raise notice 'PASS: real accounts cannot start a demo';
+  else raise exception 'FAIL: unexpected error %', sqlerrm; end if;
+end $$;
+
+do $$
+begin
+  perform public.delete_expired_guests();
+  raise exception 'FAIL: a user could run the clean-up';
+exception when insufficient_privilege then
+  raise notice 'PASS: users cannot run the clean-up';
+end $$;
+
+reset role;
+update auth.users set created_at = now() - interval '25 hours' where id = '99999999-0000-4000-8000-000000000001';
+select public.delete_expired_guests();
+do $$
+declare got int;
+begin
+  select count(*)::int into got from auth.users where id = '99999999-0000-4000-8000-000000000001';
+  if got <> 0 then raise exception 'FAIL: expired guest still exists'; end if;
+  select count(*)::int into got from public.entries where user_id = '99999999-0000-4000-8000-000000000001';
+  if got <> 0 then raise exception 'FAIL: expired guest left entries behind'; end if;
+  select count(*)::int into got from auth.users where id in
+    ('99999999-0000-4000-8000-000000000002','aaaaaaaa-0000-4000-8000-000000000001','bbbbbbbb-0000-4000-8000-000000000002');
+  if got <> 3 then raise exception 'FAIL: clean-up removed someone it should not have'; end if;
+  select count(*)::int into got from public.cafes where is_demo;
+  if got <> 5 then raise exception 'FAIL: sample cafes should survive, got %', got; end if;
+  raise notice 'PASS: only expired guests are cleared away';
+end $$;
+delete from auth.users where id = '99999999-0000-4000-8000-000000000002';
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+
 -- ---------- avatars bucket, as user A ----------
 insert into storage.objects (bucket_id, name, owner)
 values ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/avatar.jpg', 'aaaaaaaa-0000-4000-8000-000000000001');

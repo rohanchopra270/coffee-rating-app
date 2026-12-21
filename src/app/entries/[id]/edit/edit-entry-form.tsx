@@ -7,7 +7,7 @@ import { ShareTargetPicker } from "@/components/share-target-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { createClient } from "@/lib/supabase/client";
+import { uploadPhoto } from "@/lib/upload-photo";
 import { useSubmitOnce } from "@/lib/use-submit-once";
 import { upsertCafe } from "../../new/actions";
 import { CafeFinder, type CafeCandidate, useCafeFinder } from "../../new/cafe-finder";
@@ -89,22 +89,12 @@ export function EditEntryForm({ clubs, entry }: { clubs: ClubOption[]; entry: Ed
     return submitSave(async () => {
       let nextPhotoPath = photoPath;
       if (photoFile) {
-        const supabase = createClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (user) {
-          const ext = photoFile.name.split(".").pop() || "jpg";
-          const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-          const { error: uploadError } = await supabase.storage
-            .from("entry-photos")
-            .upload(path, photoFile, { contentType: photoFile.type });
-          if (uploadError) {
-            setError(uploadError.message);
-            return false;
-          }
-          nextPhotoPath = path;
+        const uploaded = await uploadPhoto("entry-photos", photoFile);
+        if ("error" in uploaded) {
+          setError(uploaded.error);
+          return false;
         }
+        nextPhotoPath = uploaded.path;
       }
 
       let cafeId = newCafe?.id;

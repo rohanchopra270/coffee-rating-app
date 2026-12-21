@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { RatingDial } from "@/components/rating-dial";
 import { ShareTargetPicker } from "@/components/share-target-picker";
-import { createClient } from "@/lib/supabase/client";
+import type { SavedCafe } from "@/lib/nearby-cafes";
+import { uploadPhoto } from "@/lib/upload-photo";
 import { useSubmitOnce } from "@/lib/use-submit-once";
 import { createEntry, createWishlistItem, upsertCafe } from "./actions";
 import { CafeFinder, type CafeCandidate, useCafeFinder } from "./cafe-finder";
@@ -20,13 +21,15 @@ function todayISO() {
   return new Date().toISOString().slice(0, 10);
 }
 
-type InitialCafe = { id: string; name: string; lat: number; lng: number; address: string | null };
+type InitialCafe = SavedCafe;
 
 export function EntryWizard({
+  userId,
   clubs,
   initialCafe,
   droppedPin,
 }: {
+  userId: string;
   clubs: ClubOption[];
   initialCafe?: InitialCafe | null;
   droppedPin?: { lat: number; lng: number } | null;
@@ -51,6 +54,7 @@ export function EntryWizard({
         lat: initialCafe.lat,
         lng: initialCafe.lng,
         address: initialCafe.address,
+        createdBy: initialCafe.createdBy,
       };
     }
     // Long-pressed straight onto a spot on the Map — same shape as the
@@ -86,6 +90,8 @@ export function EntryWizard({
   // Only searches for nearby cafes once this step is actually showing, so
   // arriving pre-filled (initialCafe/droppedPin) never prompts for location.
   const finder = useCafeFinder(step === "find");
+
+  const nameIsFixed = candidate?.source === "existing" && candidate.createdBy !== userId;
 
   const pickCafe = (picked: CafeCandidate) => {
     setCandidate(picked);
@@ -146,22 +152,12 @@ export function EntryWizard({
     return submitEntry(async () => {
       let photoPath: string | null = null;
       if (photoFile) {
-        const supabase = createClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (user) {
-          const ext = photoFile.name.split(".").pop() || "jpg";
-          const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-          const { error: uploadError } = await supabase.storage
-            .from("entry-photos")
-            .upload(path, photoFile, { contentType: photoFile.type });
-          if (uploadError) {
-            setError(uploadError.message);
-            return false;
-          }
-          photoPath = path;
+        const uploaded = await uploadPhoto("entry-photos", photoFile);
+        if ("error" in uploaded) {
+          setError(uploaded.error);
+          return false;
         }
+        photoPath = uploaded.path;
       }
 
       const result = await createEntry({
@@ -224,7 +220,17 @@ export function EntryWizard({
             <label htmlFor="cafe-name" className="text-sm font-medium text-foreground">
               Name
             </label>
-            <Input id="cafe-name" value={cafeName} onChange={(e) => setCafeName(e.target.value)} required />
+            <Input
+              id="cafe-name"
+              value={cafeName}
+              onChange={(e) => setCafeName(e.target.value)}
+              readOnly={nameIsFixed}
+              className={nameIsFixed ? "text-muted" : ""}
+              required
+            />
+            {nameIsFixed && (
+              <p className="text-xs text-muted">Added by someone else, so only they can rename it.</p>
+            )}
             {candidate.address && <p className="text-xs text-muted">{candidate.address}</p>}
           </div>
           {error && <p className="text-sm text-rust">{error}</p>}

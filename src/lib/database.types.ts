@@ -24,6 +24,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          is_demo: boolean
           lat: number
           lng: number
           name: string
@@ -34,6 +35,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_demo?: boolean
           lat: number
           lng: number
           name: string
@@ -44,6 +46,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_demo?: boolean
           lat?: number
           lng?: number
           name?: string
@@ -357,6 +360,8 @@ export type Database = {
       delete_club: { Args: { p_club_id: string }; Returns: undefined }
       is_club_member: { Args: { p_club_id: string }; Returns: boolean }
       is_club_owner: { Args: { p_club_id: string }; Returns: boolean }
+      is_guest: { Args: never; Returns: boolean }
+      start_demo: { Args: never; Returns: undefined }
       shares_club_with: { Args: { p_user_id: string }; Returns: boolean }
       leave_club: { Args: { p_club_id: string }; Returns: undefined }
       join_club: {

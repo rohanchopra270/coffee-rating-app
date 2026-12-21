@@ -23,6 +23,12 @@ export async function updateEntry(input: {
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
+  const { data: before } = await supabase
+    .from("entries")
+    .select("photo_url")
+    .eq("id", input.entryId)
+    .maybeSingle();
+
   // update_entry replaces the row's fields and its whole share set in one
   // transaction — passing an empty clubIds array unshares it back to My Map
   // only, rather than leaving the previous shares behind.
@@ -40,6 +46,12 @@ export async function updateEntry(input: {
     ...(input.cafeId ? { p_cafe_id: input.cafeId } : {}),
   });
   if (error) return { error: error.message };
+
+  // Removed or replaced: the old file goes too, once nothing points at it.
+  // Best-effort, for the same reason as in deleteEntry below.
+  if (before?.photo_url && before.photo_url !== input.photoPath) {
+    await supabase.storage.from("entry-photos").remove([before.photo_url]);
+  }
 
   revalidatePath("/");
   revalidatePath("/feed");

@@ -6,6 +6,7 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
+import { uploadPhoto } from "@/lib/upload-photo";
 import { updateProfile } from "./actions";
 
 type Initial = {
@@ -32,18 +33,13 @@ export function ProfileEditForm({ userId, initial }: { userId: string; initial: 
     if (!file) return;
     setUploading(true);
     setError(null);
-    const supabase = createClient();
-    const ext = file.name.split(".").pop() || "jpg";
-    const path = `${userId}/avatar.${ext}`;
-    const { error: uploadError } = await supabase.storage
-      .from("avatars")
-      .upload(path, file, { contentType: file.type, upsert: true });
+    const uploaded = await uploadPhoto("avatars", file, { name: "avatar", replace: true });
     setUploading(false);
-    if (uploadError) {
-      setError(uploadError.message);
+    if ("error" in uploaded) {
+      setError(uploaded.error);
       return;
     }
-    const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+    const { data } = createClient().storage.from("avatars").getPublicUrl(uploaded.path);
     // cache-bust so the new image shows immediately instead of a stale cached one
     setAvatarUrl(`${data.publicUrl}?t=${Date.now()}`);
   };

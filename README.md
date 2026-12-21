@@ -9,7 +9,7 @@ photo and tasting notes, and share it with private Coffee Clubs.
 
 [![CI](https://github.com/rohanchopra270/coffee-rating-app/actions/workflows/ci.yml/badge.svg)](https://github.com/rohanchopra270/coffee-rating-app/actions/workflows/ci.yml)
 
-**[Live app](https://coffee-rating-app-eight.vercel.app)** ·
+**[Live app](https://coffee-rating-app-eight.vercel.app)** (press **Try the demo**, no account needed) ·
 [Product spec](docs/coffee-connoisseur-spec.html) ·
 [Database migrations](supabase/migrations)
 
@@ -53,6 +53,8 @@ database, and a bug in the app can't show someone a club they aren't in.
 - **Privacy lives in the database.** Postgres Row Level Security decides who can read each entry, photo
   and profile. [A SQL test suite](supabase/tests/rls.sql) signs in as two users and tries to cross the
   boundary: reading another club's entries, forging an author, rejoining without an invite.
+- **A demo that can't touch real data.** Each visitor gets an anonymous account with their own sample cafes and
+  coffees. The database keeps them out of real clubs, maps and storage, and clears them away after a day.
 - **Changes that must succeed together do.** Saving an entry with its shares, or an owner leaving a club
   and handing it over, each runs as one database transaction.
 - **One tap, one entry.** Slow navigation once let a second tap save a duplicate. Submissions now lock
@@ -66,7 +68,8 @@ database, and a bug in the app can't show someone a club they aren't in.
 
 ## Run it
 
-You need a Supabase project with the [migrations](supabase/migrations) applied in order.
+You need a Supabase project with the [migrations](supabase/migrations) applied in order. For the demo
+button, also turn on anonymous sign-ins in Supabase Auth.
 
 ```bash
 cp .env.example .env.local   # add your Supabase URL and publishable key

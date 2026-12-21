@@ -265,6 +265,7 @@
       <li><a href="#summary">Product summary</a></li>
       <li><a href="#navigation">Navigation</a></li>
       <li><a href="#onboarding">Onboarding &amp; first run</a></li>
+      <li><a href="#demo">Demo</a></li>
       <li><a href="#stack">Tech stack</a></li>
     </ul>
 
@@ -412,6 +413,17 @@
         <strong>same loader in its <code>inline</code> variant</strong>, filling the map region with the
         header and tab bar still in place, so a cold start is one continuous bean animation from first
         paint to map-ready instead of a takeover that blinks out into a line of grey text.
+      </p>
+    </section>
+
+    <section id="demo">
+      <h2>Demo</h2>
+      <p>
+        <strong>Try the demo</strong> on the login screen signs the visitor in anonymously and calls
+        <code>start_demo()</code>, which gives them a profile, a club, five entries and a wishlist item at invented
+        cafes. Every visitor's demo is their own. Demo users can't see or join real clubs, see real cafes, or upload
+        files, and real users never see demo cafes. Demos older than 24 hours are deleted when the next one starts.
+        Anonymous sign-ins must be on in Supabase Auth.
       </p>
     </section>
 
@@ -661,10 +673,11 @@ insert/delete: owns_entry(entry_id) and is_club_member(club_id)
 -- wishlist_items / wishlist_item_clubs: same pattern as
 -- entries / entry_clubs
 
--- cafes: globally readable by any authenticated user
-select: auth.role() = 'authenticated'
--- insert: any authenticated user (covers manual pin-drop)
--- update (rename): open decision — see "Open decisions" below
+-- cafes: readable by any registered user; demo visitors see only the
+-- sample cafes and their own (cafes.is_demo)
+-- insert: any registered user, as themselves (covers manual pin-drop)
+-- update (rename or move): only the person who added it
+update: cafes.created_by = auth.uid()
 
 -- entry photos: readable by whoever can read the entry they're attached to
 
@@ -782,7 +795,7 @@ insert/update: profiles.id = auth.uid()
       <h2>Add entry flow</h2>
       <ol class="flow-steps">
         <li><strong>Locate the cafe.</strong> The step leads with the search box, and a <strong>Nearby</strong> quick-pick sits directly beneath it as an attached suggestions panel — up to 8 named cafes within ~800m of the user's current location, queried live from OpenStreetMap's Overpass API, sorted by distance, each a single tap. Or drop a bean manually on the map if nothing matches. The query asks for <strong>nodes, ways and relations</strong> with <code>out center</code>, not nodes alone: most city-centre cafes are mapped as a building way rather than a point, so a node-only query found almost nothing precisely where the feature mattered most. It also looks beyond <code>amenity=cafe</code> to <code>shop=coffee</code> and <code>cuisine=coffee_shop</code>, merges the node and way copies of a single venue, and asks independently run services in turn (two Overpass servers and Photon), moving on when one fails or stays quiet for 3 seconds. Cafes already saved in the app are always included, so the list still works when every outside service is down. Nearby remains a best-effort enhancement — search and manual drop work fully without it — but <strong>every outcome now says which outcome it was</strong>: location off, map services unreachable, and "no cafes mapped near you" are three different messages, each with a retry, where previously all three (and a successful empty result) rendered as identical silence and made the feature look simply absent. A place already on the map is <strong>reused, never duplicated</strong> — picking the same search result (or Nearby pick) twice would otherwise create a second cafe at identical coordinates, stacking two beans exactly on top of each other and splitting the venue's average across them. Same-name pins within ~35m, and identical points regardless of name, resolve to the existing cafe.</li>
-        <li><strong>Confirm/edit the cafe name.</strong> Always editable, even for search results — corrects bad map data or sets the name the group actually uses. Edits apply to the global cafe record, visible everywhere.</li>
+        <li><strong>Confirm/edit the cafe name.</strong> Editable for a new cafe, even one from search results — corrects bad map data or sets the name the group actually uses. A cafe already on the map can be renamed only by the person who added it, since the name is shared by everyone.</li>
         <li><strong>Choose what to do with it.</strong> Two options: <em>Log a coffee now</em> (continues to the full entry flow below) or <em>Add to wishlist</em> (branches to the lighter-weight wishlist flow — see <a href="#wishlist">Wishlist</a>).</li>
         <li><strong>Choose entry type.</strong> Coffee or pastry — each gets its own rating, photo, and comment.</li>
         <li><strong>Take or upload a photo.</strong> Two distinct actions — <em>Take photo</em> opens the camera, <em>Upload photo</em> opens the existing photo library. A single input carrying <code>capture</code> only ever offers the camera, so an already-taken photo could not be uploaded at all.</li>
@@ -797,7 +810,7 @@ insert/update: profiles.id = auth.uid()
       <h3>Editing and deleting</h3>
       <ul>
         <li>An entry's author — and only its author — gets an <strong>Edit</strong> link on it in the cafe detail view. Fellow club members can read the entry but never change it.</li>
-        <li>The edit screen reopens every field: location, type, item name, rating, date, comment, photo (replace or remove), and the share targets. Changing shares <strong>replaces</strong> the set rather than adding to it, so an entry can be pulled back to My Map only.</li>
+        <li>The edit screen reopens every field: location, type, item name, rating, date, comment, photo (replace or remove, which also deletes the old file), and the share targets. Changing shares <strong>replaces</strong> the set rather than adding to it, so an entry can be pulled back to My Map only.</li>
         <li><strong>Changing location</strong> uses the same search, Nearby list and pin drop as adding, and moves only that entry: the original cafe and everyone else's entries there stay put. Nothing moves until Save.</li>
         <li><strong>Delete</strong> lives on the same screen behind a confirmation step. Deleting removes the entry's photo from storage and its club shares along with it.</li>
         <li>Wishlist items have no edit screen — a note is small enough that removing and re-adding is simpler — but their author can <strong>Remove</strong> them from the cafe detail view.</li>
@@ -873,7 +886,6 @@ insert/update: profiles.id = auth.uid()
       <ul class="decisions-list">
         <li><span class="tag">stack</span>PWA vs. native app — affects camera/GPS integration approach, not the schema or screen logic.</li>
         <li><span class="tag">map</span>Multi-club bean aggregation — when the same cafe has entries from more than one club, what determines the single bean's displayed color and photo orbit? (e.g. highest-context club, most recent club, or a blended average.)</li>
-        <li><span class="tag">data</span>Cafe rename permissions — currently any authenticated user can rename a cafe (edits apply globally). Worth deciding if this should be restricted to the cafe's original creator or club owners, to prevent accidental/malicious edits.</li>
         <li><span class="tag">future</span>Push notifications — explicitly deferred from v1; revisit once the core loop is validated.</li>
       </ul>
     </section>
