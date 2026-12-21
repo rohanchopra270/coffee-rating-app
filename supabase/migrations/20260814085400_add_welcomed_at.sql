@@ -1,4 +1,4 @@
--- Coffee Grindr — one-time post-onboarding welcome screen
+-- Coffee Connoisseur — one-time post-onboarding welcome screen
 --
 -- The new /welcome route is a first-run walkthrough (app concept, how to
 -- log an entry, the bean colour ramp, Coffee Clubs) — content meant to be

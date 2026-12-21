@@ -1,4 +1,4 @@
--- Coffee Grindr — one club per name
+-- Coffee Connoisseur — one club per name
 --
 -- Repeated taps on "Create club" produced three identical clubs seconds
 -- apart (14:30:16, :19, :20). Nothing stopped it: create_club only retried

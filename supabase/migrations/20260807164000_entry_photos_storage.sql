@@ -1,4 +1,4 @@
--- Coffee Grindr — storage bucket for entry photos
+-- Coffee Connoisseur — storage bucket for entry photos
 -- Per build guide #build-steps: "Create a Storage bucket for entry photos."
 --
 -- Upload path convention: entry photos must be uploaded under a path

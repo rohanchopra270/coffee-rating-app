@@ -1,4 +1,4 @@
--- Coffee Grindr — editing and deleting posted entries
+-- Coffee Connoisseur — editing and deleting posted entries
 --
 -- Entries and wishlist items could be created but never changed or removed.
 -- RLS already permitted UPDATE/DELETE by the author (entries_update_own /

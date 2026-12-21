@@ -1,4 +1,4 @@
--- Coffee Grindr — public storage bucket for profile avatars.
+-- Coffee Connoisseur — public storage bucket for profile avatars.
 --
 -- Public (unlike entry-photos): avatars are attribution chrome shown
 -- everywhere a user's name appears, so serving them via a plain public URL
