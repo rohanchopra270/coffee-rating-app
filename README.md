@@ -26,7 +26,7 @@ photo and tasting notes, and share it with private Coffee Clubs.
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript, Tailwind CSS 4 |
-| Map | Leaflet, with OpenStreetMap tiles, Nominatim search and Overpass for nearby cafes |
+| Map | Leaflet, with OpenStreetMap tiles, Nominatim search, and Overpass and Photon for nearby cafes |
 | Backend | Supabase: Postgres, Auth and Storage |
 | Testing | Vitest, Playwright, and a SQL suite for the access rules |
 | Delivery | GitHub Actions, Vercel, and a multi-stage Docker build |
@@ -55,6 +55,8 @@ database, and a bug in the app can't show someone a club they aren't in.
   synchronously and stay locked until the next screen appears.
 - **One bean per cafe.** Repeat visits are matched by distance and normalised name, so an average score
   isn't split between two pins.
+- **Nearby cafes survive outages.** Free map services go down, so the lookup moves between independent ones
+  within seconds and always includes cafes already saved in the app.
 - **Location that doesn't keep you waiting.** The map moves on a rough position at once and corrects
   itself when the precise GPS fix arrives.
 

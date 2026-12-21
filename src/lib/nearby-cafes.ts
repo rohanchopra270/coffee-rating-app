@@ -24,6 +24,8 @@ export type NearbyCafe = {
   lng: number;
   address: string | null;
   distanceM: number;
+  /** Set when the cafe is already in our own database. */
+  savedId?: string;
 };
 
 // "The lookup failed" and "the lookup worked, there's nothing here" are
@@ -83,17 +85,37 @@ export function rankNearbyCafes(
 
   // Greedy over the distance-sorted list, so the copy that survives is
   // always the nearer of the pair.
-  const deduped: NearbyCafe[] = [];
-  for (const cafe of ranked) {
-    const isDuplicate = deduped.some(
-      (kept) =>
-        normalizeCafeName(kept.name) === normalizeCafeName(cafe.name) &&
-        metresBetween(kept, cafe) <= DEDUPE_RADIUS_M,
+  return dedupe(ranked).slice(0, limit);
+}
+
+function dedupe(cafes: NearbyCafe[]): NearbyCafe[] {
+  const kept: NearbyCafe[] = [];
+  for (const cafe of cafes) {
+    const isDuplicate = kept.some(
+      (k) =>
+        normalizeCafeName(k.name) === normalizeCafeName(cafe.name) &&
+        metresBetween(k, cafe) <= DEDUPE_RADIUS_M,
     );
-    if (!isDuplicate) deduped.push(cafe);
-    if (deduped.length === limit) break;
+    if (!isDuplicate) kept.push(cafe);
   }
-  return deduped;
+  return kept;
+}
+
+export type SavedCafe = { id: string; name: string; lat: number; lng: number; address: string | null };
+
+/** Saved cafes come first when deduping, so picking one reuses its record. */
+export function mergeNearby(
+  saved: SavedCafe[],
+  found: NearbyCafe[],
+  origin: { lat: number; lng: number },
+  limit = 8,
+): NearbyCafe[] {
+  const ours = saved
+    .map((c) => ({ ...c, id: `saved:${c.id}`, savedId: c.id, distanceM: metresBetween(origin, c) }))
+    .filter((c) => c.distanceM <= SEARCH_RADIUS_M);
+  return dedupe([...ours, ...found])
+    .sort((a, b) => a.distanceM - b.distanceM)
+    .slice(0, limit);
 }
 
 export function formatDistance(metres: number): string {
@@ -125,56 +147,135 @@ export function buildOverpassQuery(lat: number, lng: number, radiusM: number): s
   ].join("");
 }
 
-// Public Overpass instances rate-limit aggressively and go down for
-// maintenance independently of each other, which is the other half of why
-// this felt broken in a busy city — one 429 from the main endpoint was the
-// whole feature. Tried in order, first success wins.
-const OVERPASS_ENDPOINTS = [
-  "https://overpass-api.de/api/interpreter",
-  "https://overpass.kumi.systems/api/interpreter",
-  "https://overpass.private.coffee/api/interpreter",
+type Origin = { lat: number; lng: number };
+export type NearbySource = (origin: Origin, radiusM: number, signal: AbortSignal) => Promise<NearbyCafe[]>;
+
+function overpass(endpoint: string): NearbySource {
+  return async (origin, radiusM, signal) => {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      body: new URLSearchParams({ data: buildOverpassQuery(origin.lat, origin.lng, radiusM) }),
+      signal,
+    });
+    if (!res.ok) throw new Error(`Overpass answered ${res.status}`);
+    const json = (await res.json()) as { elements?: OverpassElement[]; remark?: string };
+    // Overpass reports a failed query inside a normal 200 response, with no
+    // results. Taken at face value that reads as "no cafes near you".
+    if (json.remark?.includes("error")) throw new Error(json.remark);
+    return rankNearbyCafes(json.elements ?? [], origin);
+  };
+}
+
+export type PhotonFeature = {
+  geometry: { coordinates: [number, number] }; // lng, lat
+  properties: Record<string, string | number | undefined>;
+};
+
+const PHOTON_TYPES: Record<string, OverpassElement["type"]> = { N: "node", W: "way", R: "relation" };
+
+/** Reshapes Photon's answer so both services share one ranking path. */
+export function photonToElements(features: PhotonFeature[]): OverpassElement[] {
+  return features.map(({ geometry, properties: p }) => {
+    const tags: Record<string, string> = {};
+    for (const [tag, value] of [
+      ["name", p.name],
+      ["addr:housenumber", p.housenumber],
+      ["addr:street", p.street],
+      ["addr:city", p.city],
+    ] as const) {
+      if (value !== undefined) tags[tag] = String(value);
+    }
+    return {
+      type: PHOTON_TYPES[String(p.osm_type)],
+      id: Number(p.osm_id),
+      lat: geometry.coordinates[1],
+      lon: geometry.coordinates[0],
+      tags,
+    };
+  });
+}
+
+const photon: NearbySource = async (origin, radiusM, signal) => {
+  const params = new URLSearchParams({
+    lat: String(origin.lat),
+    lon: String(origin.lng),
+    radius: String(radiusM / 1000),
+    limit: "30",
+    osm_tag: "amenity:cafe",
+  });
+  const res = await fetch(`https://photon.komoot.io/reverse?${params}`, { signal });
+  if (!res.ok) throw new Error(`Photon answered ${res.status}`);
+  const json = (await res.json()) as { features?: PhotonFeature[] };
+  return rankNearbyCafes(photonToElements(json.features ?? []), origin);
+};
+
+// Free public services over the same OpenStreetMap data, each run separately
+// so they don't fail together. overpass.kumi.systems used to be listed too,
+// but it is the old name of private.coffee: when that went down, two of three
+// "mirrors" went with it.
+//
+// overpass-api.de is last because it is the most overloaded and asks apps to
+// use other servers where they can. Photon knows only amenity=cafe, so it
+// comes after the richer Overpass query.
+const SOURCES: NearbySource[] = [
+  overpass("https://overpass.private.coffee/api/interpreter"),
+  photon,
+  overpass("https://overpass-api.de/api/interpreter"),
 ];
 
-// Per-endpoint ceiling. The `[timeout:20]` inside the query governs how long
-// Overpass will spend running it; this governs how long we wait for the
-// socket, which is a different failure and previously had no bound at all —
-// a hung connection left the spinner up forever with no way back.
-const REQUEST_TIMEOUT_MS = 12_000;
+const NEXT_SOURCE_AFTER_MS = 3_000;
+const GIVE_UP_AFTER_MS = 15_000;
 
-// Queries OSM's public Overpass endpoints directly from the browser, the
-// same way handleSearch in entry-wizard.tsx already calls Nominatim
-// client-side — no server action layer, since this is a read-only
-// third-party lookup with nothing of ours to authorize.
-//
-// Still best-effort: if every mirror fails the caller gets { ok: false } and
-// shows a retry, falling back to the search box and manual pin drop, which
-// work fully on their own.
+// Asks one service at a time, but moves on as soon as one fails or has gone
+// quiet for a few seconds, and takes the first answer with cafes in it. A slow
+// one stays in the running. An empty answer is only believed once nobody else
+// has a better one.
 export async function fetchNearbyCafes(
   lat: number,
   lng: number,
   radiusM: number = SEARCH_RADIUS_M,
+  { sources = SOURCES, nextAfterMs = NEXT_SOURCE_AFTER_MS, giveUpAfterMs = GIVE_UP_AFTER_MS } = {},
 ): Promise<NearbyResult> {
-  const query = buildOverpassQuery(lat, lng, radiusM);
+  const controller = new AbortController();
+  const timers: ReturnType<typeof setTimeout>[] = [];
 
-  for (const endpoint of OVERPASS_ENDPOINTS) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        body: new URLSearchParams({ data: query }),
-        signal: controller.signal,
-      });
-      if (!res.ok) continue;
-      const json = (await res.json()) as { elements?: OverpassElement[] };
-      return { ok: true, cafes: rankNearbyCafes(json.elements ?? [], { lat, lng }) };
-    } catch {
-      // Timeout, abort, network or parse failure — fall through to the next
-      // mirror rather than giving up on the first one.
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+  const result = await new Promise<NearbyResult>((resolve) => {
+    let started = 0;
+    let finished = 0;
+    let answered = false;
+    const noCafes = () => resolve(answered ? { ok: true, cafes: [] } : { ok: false });
 
-  return { ok: false };
+    const startNext = () => {
+      if (started === sources.length || controller.signal.aborted) return;
+      const source = sources[started++];
+      const mine = started;
+      let settled = false;
+      // Only the newest request hands over, so one slow service can't start
+      // two others.
+      const handOver = () => {
+        if (started === mine) startNext();
+      };
+
+      source({ lat, lng }, radiusM, controller.signal)
+        .then((cafes) => {
+          answered = true;
+          if (cafes.length > 0) resolve({ ok: true, cafes });
+        })
+        .catch(() => {})
+        .finally(() => {
+          settled = true;
+          finished += 1;
+          if (finished === sources.length) noCafes();
+          else handOver();
+        });
+      timers.push(setTimeout(() => !settled && handOver(), nextAfterMs));
+    };
+
+    timers.push(setTimeout(noCafes, giveUpAfterMs));
+    startNext();
+  });
+
+  timers.forEach(clearTimeout);
+  controller.abort();
+  return result;
 }
