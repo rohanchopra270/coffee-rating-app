@@ -98,6 +98,25 @@ Avoid `as unknown as` on query results — it silences exactly the errors these 
 catch. (A hand-written cast was hiding an invalid `profiles` embed on the clubs page: PostgREST
 can't join `club_members` to `profiles`, because `user_id` references `auth.users`.)
 
+## Running in a container
+
+```bash
+docker compose --env-file .env.local up --build   # http://localhost:3000, or set WEB_PORT
+```
+
+This also works in a GitHub codespace with no extra setup: open port 3000 from the Ports tab. Sign in
+with an existing account there, because sign-up emails link to `localhost`.
+
+Supabase stays hosted; the container is only the Next.js server. The two `NEXT_PUBLIC_*` values are
+compiled into the browser bundle, so changing them means rebuilding the image, not restarting it.
+The build downloads the Google fonts, so it needs internet access.
+
+Anywhere other than `localhost`, serve it over HTTPS (location and the service worker both require
+it) and add the site's address to the redirect URLs in Supabase Auth, or sign-up emails won't link
+back to it.
+
+The Vercel deployment doesn't use any of this.
+
 ## Deploying
 
 Push to GitHub and connect the repo to Vercel; see the build guide's

@@ -1,0 +1,18 @@
+.git
+.github
+.next
+node_modules
+# Local secrets must never reach an image layer; config comes in as build args.
+.env*
+.vercel
+Dockerfile
+.dockerignore
+compose.yaml
+coverage
+docs
+e2e
+playwright-report
+supabase
+test-results
+*.md
+*.tsbuildinfo
