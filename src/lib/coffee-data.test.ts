@@ -37,6 +37,13 @@ describe("matchesClubFilter", () => {
       expect(matchesClubFilter([CLUB_A, CLUB_B], CLUB_B)).toBe(true);
     });
 
+    it("keeps rows shared to any of several chosen clubs", () => {
+      expect(matchesClubFilter([CLUB_A], `${CLUB_A},${CLUB_B}`)).toBe(true);
+      expect(matchesClubFilter([CLUB_B], `${CLUB_A},${CLUB_B}`)).toBe(true);
+      expect(matchesClubFilter(["club-c"], `${CLUB_A},${CLUB_B}`)).toBe(false);
+      expect(matchesClubFilter([], `${CLUB_A},${CLUB_B}`)).toBe(false);
+    });
+
     it("drops a row shared only to a different club", () => {
       expect(matchesClubFilter([CLUB_B], CLUB_A)).toBe(false);
     });

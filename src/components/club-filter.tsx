@@ -1,23 +1,17 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { selectedClubIds, toggleClub } from "@/lib/club-selection";
 import { Chip, CHIP_ACTIVE, CHIP_BASE, CHIP_INACTIVE } from "./chip";
-import { ChevronDownIcon } from "./icons";
+import { CheckIcon, ChevronDownIcon } from "./icons";
 
 type ClubOption = { id: string; name: string };
 
-const MAX_LINES = 2;
-
-// My Map / All / one chip per club, shared by the Map and Feed.
+// My Map / All / a list of clubs, shared by the Map and Feed.
 //
-// Once the chips would need a third line, every club folds into one "Select
-// Coffee Club" list, so the row can't keep growing over the map. A native
-// <select> rather than a custom menu: phones open their own picker for it,
-// which stays usable however many clubs there are.
-//
-// Whether they fit depends on names, font and screen width, so it's measured
-// on a hidden copy of the full row. Measuring the visible row wouldn't work:
-// folding it makes it fit, which would unfold it again.
+// Clubs always live in the list, never as chips of their own, so the row is
+// the same size however many there are and whatever is selected. The list
+// stays open while ticking, since several clubs can be combined.
 export function ClubFilter({
   clubs,
   value,
@@ -30,86 +24,87 @@ export function ClubFilter({
   /** Buttons that share the row, after the chips. */
   children?: ReactNode;
 }) {
-  const measureRef = useRef<HTMLDivElement>(null);
-  const [folded, setFolded] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const row = measureRef.current;
-    if (!row) return;
-    const measure = () => {
-      const lines = new Set(Array.from(row.children, (el) => (el as HTMLElement).offsetTop));
-      setFolded(lines.size > MAX_LINES);
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
-    // Observing also fires once straight away, before the first paint.
-    const observer = new ResizeObserver(measure);
-    observer.observe(row);
-    return () => observer.disconnect();
-  }, [clubs]);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
 
-  const fixedChips = (
-    <>
-      <Chip active={value === "mine"} onClick={() => onChange("mine")}>
-        My Map
-      </Chip>
-      {/* "All", not "All clubs": it includes personal My Map entries too, so
-          labelling it by clubs would misdescribe the set. */}
-      <Chip active={value === "all"} onClick={() => onChange("all")}>
-        All
-      </Chip>
-    </>
-  );
-  const clubChips = clubs.map((c) => (
-    <Chip key={c.id} active={value === c.id} onClick={() => onChange(c.id)}>
-      {c.name}
-    </Chip>
-  ));
-  const clubSelected = clubs.some((c) => c.id === value);
+  const selected = selectedClubIds(value);
+  const count = clubs.filter((c) => selected.includes(c.id)).length;
+
+  const choose = (next: string) => {
+    setOpen(false);
+    onChange(next);
+  };
 
   return (
-    <div className="relative">
-      <div
-        ref={measureRef}
-        aria-hidden
-        inert
-        className="pointer-events-none invisible absolute inset-x-0 top-0 flex flex-wrap items-center gap-2"
-      >
-        {fixedChips}
-        {clubChips}
-        {children}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 *:pointer-events-auto">
-        {fixedChips}
-        {folded ? (
-          <span className="relative inline-flex min-w-0 max-w-full">
-            <select
-              aria-label="Select Coffee Club"
-              value={clubSelected ? value : ""}
-              onChange={(e) => onChange(e.target.value)}
-              className={`${CHIP_BASE} max-w-52 appearance-none truncate pr-8 ${
-                clubSelected ? CHIP_ACTIVE : CHIP_INACTIVE
-              }`}
-            >
-              <option value="" disabled>
-                Select Coffee Club
-              </option>
-              {clubs.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon
-              className={`pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${
-                clubSelected ? "text-background" : "text-foreground"
-              }`}
-            />
-          </span>
-        ) : (
-          clubChips
+    <div ref={rootRef} className="relative">
+      <div className="flex flex-wrap items-center gap-2">
+        <Chip active={value === "mine"} onClick={() => choose("mine")}>
+          My Map
+        </Chip>
+        {/* "All", not "All clubs": it includes personal My Map entries too, so
+            labelling it by clubs would misdescribe the set. */}
+        <Chip active={value === "all"} onClick={() => choose("all")}>
+          All
+        </Chip>
+        {clubs.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={listId}
+            onClick={() => setOpen((v) => !v)}
+            className={`${CHIP_BASE} gap-1.5 ${count > 0 ? CHIP_ACTIVE : CHIP_INACTIVE}`}
+          >
+            {count > 0 ? `Selected Clubs (${count})` : "Select Coffee Club"}
+            <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
         )}
         {children}
       </div>
+
+      {open && (
+        <div
+          id={listId}
+          role="group"
+          aria-label="Coffee Clubs"
+          className="absolute left-0 top-11 z-[1100] flex max-h-64 w-full max-w-sm flex-col gap-1 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 shadow-lg"
+        >
+          {clubs.map((c) => {
+            const checked = selected.includes(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                onClick={() => onChange(toggleClub(value, c.id))}
+                className={`flex min-h-11 flex-shrink-0 items-center justify-between gap-3 rounded-xl px-3.5 text-left text-sm font-medium ${
+                  checked ? CHIP_ACTIVE : "text-foreground"
+                }`}
+              >
+                <span className="truncate">{c.name}</span>
+                {checked && <CheckIcon className="h-4 w-4 flex-shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

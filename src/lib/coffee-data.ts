@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { selectedClubIds } from "@/lib/club-selection";
 import { periodToDateRange, type PeriodFilter } from "@/lib/period-filter";
 
 type Supabase = SupabaseClient<Database>;
@@ -38,7 +39,7 @@ export type WishlistWithCafe = {
 };
 
 // club: "all" (union of every club I'm in) | "mine" (My Map — everything I
-// personally logged, shared or not) | a specific club id.
+// personally logged, shared or not) | one or more club ids, comma-separated.
 export type ActivityFilters = {
   club: string;
   minRating: number;
@@ -53,11 +54,11 @@ export type ActivityFilters = {
 // shipped broken: "all" used to drop rows with no shares, so anything logged
 // with the default "My Map only" share target vanished from every view except
 // My Map — including wishlist items, which are personal by default. Both
-// "all" and "mine" are deliberately total here; only a specific club id
-// narrows. ("mine" is additionally narrowed to the author at query level.)
+// "all" and "mine" are deliberately total here; only choosing clubs
+// narrows, to rows shared with any of them. ("mine" is additionally narrowed to the author at query level.)
 export function matchesClubFilter(sharedClubIds: string[], filter: string): boolean {
   if (filter === "all" || filter === "mine") return true;
-  return sharedClubIds.includes(filter);
+  return selectedClubIds(filter).some((id) => sharedClubIds.includes(id));
 }
 
 export async function getUserClubs(supabase: Supabase, userId: string): Promise<ClubOption[]> {

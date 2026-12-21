@@ -233,8 +233,7 @@ export function SubmitOnceHarness() {
   );
 }
 
-const FEW_CLUBS = ["Club A", "Club B"].map((name) => ({ id: name, name }));
-const MANY_CLUBS = [
+const CLUBS = [
   "Bristol Coffee Crew",
   "SoS Coffee Club",
   "Stokes Croft Regulars",
@@ -245,14 +244,10 @@ const MANY_CLUBS = [
 
 export function ClubFilterHarness() {
   const [club, setClub] = useState("mine");
-  const [many, setMany] = useState(false);
   return (
     <section data-testid="club-filter-section" style={{ width: 340 }}>
       <h2>ClubFilter</h2>
-      <button type="button" onClick={() => setMany((v) => !v)}>
-        toggle many
-      </button>
-      <ClubFilter clubs={many ? MANY_CLUBS : FEW_CLUBS} value={club} onChange={setClub}>
+      <ClubFilter clubs={CLUBS} value={club} onChange={setClub}>
         <button type="button">Filters</button>
       </ClubFilter>
       <output data-testid="club-filter-value">{club}</output>
