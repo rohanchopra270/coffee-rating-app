@@ -104,6 +104,9 @@ can't join `club_members` to `profiles`, because `user_id` references `auth.user
 docker compose --env-file .env.local up --build   # http://localhost:3000, or set WEB_PORT
 ```
 
+This also works in a GitHub codespace with no extra setup: open port 3000 from the Ports tab. Sign in
+with an existing account there, because sign-up emails link to `localhost`.
+
 Supabase stays hosted; the container is only the Next.js server. The two `NEXT_PUBLIC_*` values are
 compiled into the browser bundle, so changing them means rebuilding the image, not restarting it.
 The build downloads the Google fonts, so it needs internet access.

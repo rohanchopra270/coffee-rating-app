@@ -14,8 +14,10 @@ FROM base AS build
 # public by design (RLS protects the data) — never pass a service-role key.
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ARG SERVER_ACTIONS_EXTRA_ORIGIN
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
+    SERVER_ACTIONS_EXTRA_ORIGIN=$SERVER_ACTIONS_EXTRA_ORIGIN \
     BUILD_STANDALONE=true
 # Without this the build succeeds and every page fails at runtime instead.
 RUN : "${NEXT_PUBLIC_SUPABASE_URL:?build arg is required}" \
