@@ -37,17 +37,29 @@ test.describe("club settings", () => {
     await expect(section.getByText("Renamed Draft")).not.toBeVisible();
   });
 
-  test("delete: two-step confirm names the club and warns entries aren't deleted", async ({ page }) => {
+  test("delete: two-step confirm warns it's permanent, for everyone, and keeps entries", async ({ page }) => {
     const section = page.getByTestId("club-settings-section");
-    await expect(section.getByRole("button", { name: "Yes, delete" })).not.toBeVisible();
+    await expect(section.getByRole("button", { name: "Yes, delete for everyone" })).not.toBeVisible();
 
     await section.getByRole("button", { name: "Delete club" }).click();
-    await expect(section.getByText(/Delete .Bristol Coffee Crew.\?/)).toBeVisible();
+    await expect(section.getByText(/Permanently delete .Bristol Coffee Crew. for all members\?/)).toBeVisible();
     await expect(section.getByText(/Nobody.s own entries are deleted/)).toBeVisible();
-    await expect(section.getByRole("button", { name: "Yes, delete" })).toBeVisible();
+    await expect(section.getByRole("button", { name: "Yes, delete for everyone" })).toBeVisible();
 
     await section.getByRole("button", { name: "Cancel" }).click();
-    await expect(section.getByRole("button", { name: "Yes, delete" })).not.toBeVisible();
+    await expect(section.getByRole("button", { name: "Yes, delete for everyone" })).not.toBeVisible();
     await expect(section.getByRole("button", { name: "Delete club" })).toBeVisible();
+  });
+
+  test("leave: separate from delete, and says who takes over", async ({ page }) => {
+    const section = page.getByTestId("club-settings-section");
+    await section.getByRole("button", { name: "Leave club" }).click();
+    await expect(section.getByText(/The club carries on without you/)).toBeVisible();
+    await expect(section.getByText(/Sam becomes the owner/)).toBeVisible();
+    await expect(section.getByRole("button", { name: "Yes, leave" })).toBeVisible();
+    await expect(section.getByText(/Permanently delete/)).toHaveCount(0);
+
+    await section.getByRole("button", { name: "Cancel" }).click();
+    await expect(section.getByRole("button", { name: "Leave club" })).toBeVisible();
   });
 });

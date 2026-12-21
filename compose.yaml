@@ -8,7 +8,7 @@ services:
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?set it in .env.local}
         # GitHub sets CODESPACES in a codespace. See next.config.ts.
         SERVER_ACTIONS_EXTRA_ORIGIN: ${CODESPACES:+localhost:${WEB_PORT:-3000}}
-    image: coffee-grindr
+    image: coffee-connoisseur
     init: true
     ports:
       - "${WEB_PORT:-3000}:3000"

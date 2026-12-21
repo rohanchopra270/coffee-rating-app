@@ -25,14 +25,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Coffee Grindr",
+  title: "Coffee Connoisseur",
   description:
     "rate it, date it, snap it, map it — a shared, map-based coffee & pastry journal for friend groups.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Coffee Grindr",
+    title: "Connoisseur", // the iPhone home screen label; see manifest.ts
   },
   icons: {
     icon: "/icons/icon-512.png",

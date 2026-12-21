@@ -13,7 +13,7 @@ test.describe("welcome screen", () => {
 
   test("renders the brand header and all three walkthrough sections", async ({ page }) => {
     const section = page.getByTestId("welcome-section");
-    await expect(section.getByRole("heading", { name: "Coffee Grindr" })).toBeVisible();
+    await expect(section.getByRole("heading", { name: "Coffee Connoisseur" })).toBeVisible();
     await expect(section.getByText("rate it, date it, snap it, map it")).toBeVisible();
     await expect(section.getByRole("heading", { name: "Bean there? Log it." })).toBeVisible();
     await expect(section.getByRole("heading", { name: "Populate the map" })).toBeVisible();

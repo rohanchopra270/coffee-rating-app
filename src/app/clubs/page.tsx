@@ -7,7 +7,7 @@ import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { createClub, joinClub, regenerateInviteCode } from "./actions";
-import { DeleteClubButton, RenameClubForm } from "./club-settings";
+import { DeleteClubButton, LeaveClubButton, RenameClubForm } from "./club-settings";
 import { CopyButton } from "./copy-button";
 
 export default async function ClubsPage({
@@ -20,9 +20,10 @@ export default async function ClubsPage({
     regenerated?: string;
     renamed?: string;
     club_deleted?: string;
+    left?: string;
   }>;
 }) {
-  const { error, created, joined, regenerated, renamed, club_deleted: clubDeleted } = await searchParams;
+  const { error, created, joined, regenerated, renamed, club_deleted: clubDeleted, left } = await searchParams;
   const supabase = await createClient();
 
   const {
@@ -41,7 +42,12 @@ export default async function ClubsPage({
 
   const clubIds = clubs.map((c) => c.id);
   const { data: memberRows } = clubIds.length
-    ? await supabase.from("club_members").select("club_id, role, user_id").in("club_id", clubIds)
+    ? await supabase.from("club_members")
+        .select("club_id, role, user_id")
+        .in("club_id", clubIds)
+        // Same order leave_club uses to choose the next owner.
+        .order("joined_at", { ascending: true })
+        .order("user_id", { ascending: true })
     : { data: [] };
 
   // club_members.user_id references auth.users, not public.profiles, so there
@@ -109,6 +115,7 @@ export default async function ClubsPage({
         {regenerated && <p className="text-sm text-moss">Invite code regenerated.</p>}
         {renamed && <p className="text-sm text-moss">Club renamed.</p>}
         {clubDeleted && <p className="text-sm text-moss">Club deleted.</p>}
+        {left && <p className="text-sm text-moss">You left the club.</p>}
 
         <section className="flex flex-col gap-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Your clubs</h2>
@@ -118,6 +125,7 @@ export default async function ClubsPage({
             </p>
           )}
           {clubs.map((club) => {
+            const others = (membersByClub.get(club.id) ?? []).filter((m) => m.userId !== user!.id);
             const memberCount = (membersByClub.get(club.id) ?? []).length;
             const entryCount = entryCountByClub.get(club.id) ?? 0;
             const wishlistCount = wishlistCountByClub.get(club.id) ?? 0;
@@ -167,17 +175,25 @@ export default async function ClubsPage({
                   <CopyButton value={club.invite_code ?? ""} />
                 </div>
 
-                {club.role === "owner" && (
-                  <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {club.role === "owner" && (
                     <form action={regenerateInviteCode}>
                       <input type="hidden" name="club_id" value={club.id} />
                       <Button type="submit" variant="secondary" className="text-xs">
                         Regenerate code
                       </Button>
                     </form>
-                    <DeleteClubButton clubId={club.id} name={club.name} />
-                  </div>
-                )}
+                  )}
+                  {/* The only member has nobody to leave it to; they delete. */}
+                  {others.length > 0 && (
+                    <LeaveClubButton
+                      clubId={club.id}
+                      name={club.name}
+                      successor={club.role === "owner" ? others[0].displayName : undefined}
+                    />
+                  )}
+                  {club.role === "owner" && <DeleteClubButton clubId={club.id} name={club.name} />}
+                </div>
 
                 <div className="flex flex-wrap gap-2">
                   {(membersByClub.get(club.id) ?? []).map((m) => (

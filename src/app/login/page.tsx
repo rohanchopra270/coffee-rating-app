@@ -15,7 +15,7 @@ export default async function LoginPage({
     <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
       <Card className="w-full max-w-sm">
         <h1 className="text-xl font-semibold text-foreground">Log in</h1>
-        <p className="mt-1 text-sm text-muted">Welcome back to Coffee Grindr.</p>
+        <p className="mt-1 text-sm text-muted">Welcome back to Coffee Connoisseur.</p>
 
         <form action={signIn} className="mt-6 flex flex-col gap-4">
           <Field label="Email" name="email" type="email" autoComplete="email" required />

@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
-import { DeleteClubButton, RenameClubForm } from "../clubs/club-settings";
+import { DeleteClubButton, LeaveClubButton, RenameClubForm } from "../clubs/club-settings";
 import { EntryFeedItem, WishlistFeedItem } from "../feed/feed-item";
 import WelcomePage from "../welcome/page";
 import {
   AvatarHarness,
   ChipHarness,
+  ClubFilterHarness,
   DialHarness,
+  EditEntryHarness,
   FilterHarness,
   GrindingInlineHarness,
   GrindingLoaderHarness,
@@ -66,6 +68,8 @@ export default function HarnessPage() {
       <h1>Component harness</h1>
       <DialHarness />
       <ChipHarness />
+      <ClubFilterHarness />
+      <EditEntryHarness />
       <FilterHarness />
       <PeriodHarness />
       <ShareTargetHarness />
@@ -88,6 +92,7 @@ export default function HarnessPage() {
       <section data-testid="club-settings-section" className="flex flex-col gap-4">
         <h2>Club settings</h2>
         <RenameClubForm clubId="club-a" name="Bristol Coffee Crew" />
+        <LeaveClubButton clubId="club-a" name="Bristol Coffee Crew" successor="Sam" />
         <DeleteClubButton clubId="club-a" name="Bristol Coffee Crew" />
       </section>
       <MapHarness />

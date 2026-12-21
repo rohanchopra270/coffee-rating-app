@@ -1,4 +1,4 @@
--- Coffee Grindr — RLS verification
+-- Coffee Connoisseur — RLS verification
 --
 -- Run against a NON-PRODUCTION database, or on an empty one: it seeds fixed
 -- ids and deletes them at the end. Each check raises and aborts the whole
@@ -240,6 +240,84 @@ begin
   raise notice 'PASS: owner rotated own club code';
 end $$;
 
+-- ---------- moving an entry, as user A ----------
+do $$
+declare v_cafe uuid; v_entry public.entries;
+begin
+  insert into public.cafes (id, name, lat, lng, source, created_by) values
+    ('dddddddd-0000-4000-8000-00000000000d','Second Test Cafe',51.46,-2.60,'manual',auth.uid())
+  returning id into v_cafe;
+
+  select * into v_entry from public.update_entry('eeeeeeee-0000-4000-8000-00000000000c','coffee','A personal pour-over',8,null,null,current_date,'{}');
+  if v_entry.cafe_id <> 'dddddddd-0000-4000-8000-00000000000c' then raise exception 'FAIL: edit without a cafe moved the entry'; end if;
+
+  select * into v_entry from public.update_entry('eeeeeeee-0000-4000-8000-00000000000c','coffee','A personal pour-over',8,null,null,current_date,'{}',v_cafe);
+  if v_entry.cafe_id <> v_cafe then raise exception 'FAIL: entry did not move'; end if;
+  raise notice 'PASS: author can move own entry';
+end $$;
+
+do $$
+begin
+  perform public.update_entry('eeeeeeee-0000-4000-8000-00000000000b','coffee','hacked',1,null,null,current_date,'{}','dddddddd-0000-4000-8000-00000000000d');
+  raise exception 'FAIL: A moved B''s entry';
+exception when others then
+  if sqlerrm = 'Not your entry' then raise notice 'PASS: moving someone else''s entry blocked';
+  else raise exception 'FAIL: unexpected error %', sqlerrm; end if;
+end $$;
+
+-- ---------- leaving clubs ----------
+do $$
+begin
+  perform public.leave_club('cccccccc-0000-4000-8000-00000000000a');
+  raise exception 'FAIL: the only member left a club';
+exception when others then
+  if sqlerrm like 'You are the only member%' then raise notice 'PASS: only member must delete instead';
+  else raise exception 'FAIL: unexpected error %', sqlerrm; end if;
+end $$;
+
+-- A (a member of Club B by now) shares into it, then leaves.
+insert into public.entry_clubs (entry_id, club_id)
+values ('eeeeeeee-0000-4000-8000-00000000000a','cccccccc-0000-4000-8000-00000000000b');
+insert into public.wishlist_item_clubs (wishlist_item_id, club_id)
+values ('ffffffff-0000-4000-8000-00000000000a','cccccccc-0000-4000-8000-00000000000b');
+select public.leave_club('cccccccc-0000-4000-8000-00000000000b');
+
+do $$
+declare got int;
+begin
+  select count(*)::int into got from public.entries where id = 'eeeeeeee-0000-4000-8000-00000000000b';
+  if got <> 0 then raise exception 'FAIL: A still sees Club B entries after leaving'; end if;
+  select count(*)::int into got from public.entry_clubs where entry_id = 'eeeeeeee-0000-4000-8000-00000000000a';
+  if got <> 1 then raise exception 'FAIL: only the Club A share should remain, got %', got; end if;
+  select count(*)::int into got from public.wishlist_item_clubs where wishlist_item_id = 'ffffffff-0000-4000-8000-00000000000a';
+  if got <> 1 then raise exception 'FAIL: only the Club A wishlist share should remain, got %', got; end if;
+  select count(*)::int into got from public.entries where id = 'eeeeeeee-0000-4000-8000-00000000000a';
+  if got <> 1 then raise exception 'FAIL: leaving deleted A''s own entry'; end if;
+  raise notice 'PASS: leaving un-shares from that club only and keeps own entries';
+end $$;
+
+do $$
+begin
+  insert into public.club_members (club_id, user_id, role)
+  values ('cccccccc-0000-4000-8000-00000000000b','aaaaaaaa-0000-4000-8000-000000000001','owner');
+  raise exception 'FAIL: A let themselves back in as owner';
+exception when insufficient_privilege then
+  raise notice 'PASS: no rejoining without an invite code';
+end $$;
+
+-- An owner leaving hands the club to the remaining member.
+select public.join_club('TESTBBBB');
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
+select public.leave_club('cccccccc-0000-4000-8000-00000000000b');
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+do $$
+begin
+  if not public.is_club_owner('cccccccc-0000-4000-8000-00000000000b') then
+    raise exception 'FAIL: ownership did not pass on';
+  end if;
+  raise notice 'PASS: ownership passes to the longest-standing member';
+end $$;
+
 -- ---------- avatars bucket, as user A ----------
 insert into storage.objects (bucket_id, name, owner)
 values ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/avatar.jpg', 'aaaaaaaa-0000-4000-8000-000000000001');
@@ -304,12 +382,12 @@ set local session_replication_role = default;
 -- create_wishlist_item generated above with random ids, all scoped to the
 -- same test cafe.
 delete from public.entry_clubs where entry_id in
-  (select id from public.entries where cafe_id = 'dddddddd-0000-4000-8000-00000000000c');
+  (select id from public.entries where cafe_id in ('dddddddd-0000-4000-8000-00000000000c','dddddddd-0000-4000-8000-00000000000d'));
 delete from public.wishlist_item_clubs where wishlist_item_id in
-  (select id from public.wishlist_items where cafe_id = 'dddddddd-0000-4000-8000-00000000000c');
-delete from public.entries where cafe_id = 'dddddddd-0000-4000-8000-00000000000c';
-delete from public.wishlist_items where cafe_id = 'dddddddd-0000-4000-8000-00000000000c';
-delete from public.cafes where id = 'dddddddd-0000-4000-8000-00000000000c';
+  (select id from public.wishlist_items where cafe_id in ('dddddddd-0000-4000-8000-00000000000c','dddddddd-0000-4000-8000-00000000000d'));
+delete from public.entries where cafe_id in ('dddddddd-0000-4000-8000-00000000000c','dddddddd-0000-4000-8000-00000000000d');
+delete from public.wishlist_items where cafe_id in ('dddddddd-0000-4000-8000-00000000000c','dddddddd-0000-4000-8000-00000000000d');
+delete from public.cafes where id in ('dddddddd-0000-4000-8000-00000000000c','dddddddd-0000-4000-8000-00000000000d');
 delete from public.club_members where club_id in
   ('cccccccc-0000-4000-8000-00000000000a','cccccccc-0000-4000-8000-00000000000b');
 delete from public.clubs where id in

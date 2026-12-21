@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Coffee Grindr — build spec</title>
+<title>Coffee Connoisseur — build spec</title>
 <style>
   :root {
     --charcoal: #2C2C2A;
@@ -310,7 +310,7 @@
     <section id="summary">
       <h2>Product summary</h2>
       <p>
-        Coffee Grindr is a map-based journal for logging coffees and pastries at real cafes.
+        Coffee Connoisseur is a map-based journal for logging coffees and pastries at real cafes.
         Every entry always lands on the author's own <strong>My Map</strong> — a personal collection that exists
         with or without a club. Users may also belong to one or more <strong>Coffee Clubs</strong> — small private
         groups (e.g. "me and my partner", "Bristol coffee crew") — and can additionally share any entry to
@@ -369,7 +369,7 @@
         <code>signIn</code> action in <code>src/app/login/actions.ts</code> clears
         <code>welcomed_at</code> back to null on each successful login, which re-arms the middleware gate
         for that next request. It stays dismissed only for the duration of that signed-in session. This is
-        deliberately a database flag rather than <code>localStorage</code> — Coffee Grindr is a PWA people
+        deliberately a database flag rather than <code>localStorage</code> — Coffee Connoisseur is a PWA people
         install on more than one device, and a local flag can't be reliably re-armed per sign-in the way a
         server-side one can. <code>/welcome</code> renders with no <code>AppHeader</code>/<code>TabBar</code>,
         the same clean-takeover treatment as login/signup/onboarding, and covers three things: how to log
@@ -383,7 +383,8 @@
         server action <em>and then</em> navigates to the Map, the heaviest screen in the app (every visible
         bean fetched, then Leaflet and its tiles mounted), and with nothing on screen for that whole gap the
         tap read as having missed. The loader is driven by <code>useFormStatus</code>, so it covers exactly
-        the in-flight window — action and navigation both — and disappears on its own when the Map paints.
+        the in-flight window — action and navigation both — and disappears on its own when the Map paints. The action also takes at least 1.5 seconds, so a fast
+        save doesn't cut the animation short.
         A deliberate takeover rather than an inline spinner, since the page underneath is about to be
         replaced anyway. Motion is suppressed under <code>prefers-reduced-motion</code>, where the label
         alone still carries the meaning.
@@ -395,8 +396,8 @@
         <code>AppBootSplash</code> lives in the root layout and starts visible, so it is part of the
         server-rendered HTML and paints on the very first frame rather than waiting for the JS whose
         loading it exists to cover. It removes itself once hydration completes, held to a
-        <strong>450ms floor measured from navigation start</strong> — enough that a fast load doesn't
-        flash it past in two frames, while a slow one has already exceeded the floor and so hands over
+        <strong>2-second floor measured from navigation start</strong> — roughly a second and a half on screen,
+        so the beans are seen and build a little anticipation, while a slow one has already exceeded the floor and so hands over
         immediately rather than having delay added to it.
       </p>
       <p>
@@ -477,7 +478,7 @@
         <li><strong>Corner radius:</strong> rounded-square canvas (~21% radius) matching standard iOS app icon proportions — export the master at 1024×1024px and let the OS apply its own mask</li>
       </ul>
       <div class="status-note">
-        <strong>Asset:</strong> the source SVG ships alongside this spec as <code>coffee-grindr-logo.svg</code> — scale it to any resolution without quality loss for app icon exports.
+        <strong>Asset:</strong> the source SVG ships alongside this spec as <code>coffee-connoisseur-logo.svg</code> — scale it to any resolution without quality loss for app icon exports.
       </div>
     </section>
 
@@ -527,6 +528,8 @@
         <li><strong>Chip — active</strong> (e.g. the selected club): charcoal fill, white text</li>
         <li><strong>Chip — inactive:</strong> sunken-surface fill, charcoal text</li>
         <li><strong>Floating action button</strong> (add coffee, on Map): charcoal circle, white plus icon, fixed bottom-right</li>
+        <li><strong>Locate button</strong> (on Map): same size, white circle with a crosshair icon, directly left of the add button</li>
+        <li><strong>Touch:</strong> control text is never selectable, so a slow press can't raise the text cursor</li>
       </ul>
 
       <h3>Shape &amp; spacing</h3>
@@ -698,13 +701,23 @@ insert/update: profiles.id = auth.uid()
       </ul>
       <p>Profile's own "cafes logged" / "on wishlist" stat tiles are the personal equivalent — each links to the same feed-styled list, scoped to the user's own entries/wishlist regardless of share status.</p>
 
+      <h3>Leaving a club</h3>
+      <p>
+        Any member can <strong>leave</strong>, behind a two-step confirm. The club carries on; the leaver's
+        entries and wishlist items are un-shared from it but stay on their own My Map, and rejoining takes
+        the invite code. If the owner leaves, ownership passes to the longest-standing member, who is named
+        in the confirmation. The only member of a club can't leave it, only delete it. Membership rows can
+        be changed only through <code>create_club</code>/<code>join_club</code>/<code>leave_club</code>/<code>delete_club</code>,
+        never by writing to the table directly.
+      </p>
+
       <h3>Owner controls: rename &amp; delete</h3>
       <p>
         A club's owner can rename it or delete it entirely, both from an owner-only control on that club's
         card. <strong>Rename</strong> is an inline "Edit" toggle next to the name; it re-checks the same
         case-insensitive uniqueness as club creation and returns the same plain-English message on a
         collision. <strong>Delete</strong> sits behind a two-step confirm (same pattern as deleting an
-        entry) and its warning is literal: deleting a club removes every member's access and un-shares
+        entry), warns that it is permanent and for all members, and is literal: deleting a club removes every member's access and un-shares
         every entry/wishlist item shared to it, but never deletes the entries or wishlist items
         themselves — those belong to their author's own My Map independent of any club (spec #summary),
         so a deleted club just ends up like an entry nobody ever shared anywhere.
@@ -721,8 +734,9 @@ insert/update: profiles.id = auth.uid()
       <h2>Map</h2>
       <ul>
         <li><strong>On open:</strong> requests GPS permission and centers on the user's current location. If denied, falls back to the user's <code>home_city</code> from their profile if set; otherwise falls back to a fixed default location.</li>
-        <li><strong>Club selector:</strong> a prominent chip row at the top of the screen — <strong><code>My Map</code></strong> (default, opening view — every entry the user has personally logged, shared or not), <code>All</code> (everything visible to the user: their own entries <em>plus</em> all club activity), plus one chip per individual club. Tapping a chip filters beans instantly. <code>All</code> is deliberately a superset and never hides a row — an earlier version excluded entries with no club shares, which made anything logged with the default "My Map only" target vanish from every view but My Map.</li>
+        <li><strong>Club selector:</strong> a prominent chip row at the top of the screen — <strong><code>My Map</code></strong> (default, opening view — every entry the user has personally logged, shared or not), <code>All</code> (everything visible to the user: their own entries <em>plus</em> all club activity), plus one chip per individual club. Tapping a chip filters beans instantly. When the chips would need a third line, all the clubs fold into a single <strong>Select Coffee Club</strong> list so they don't cover the map; Feed does the same. <code>All</code> is deliberately a superset and never hides a row — an earlier version excluded entries with no club shares, which made anything logged with the default "My Map only" target vanish from every view but My Map.</li>
         <li><strong>Drop a bean directly:</strong> long-press anywhere on the map (or right-click on desktop) to start an entry at that spot, skipping cafe search. A ring animates under the finger as soon as the hold registers, so the gesture confirms itself rather than leaving a seemingly dead screen; moving more than ~12px turns the press back into a pan, and a press that starts on a bean, popup or zoom control belongs to that control instead. The app owns this gesture with pointer events rather than delegating to Leaflet, whose touch long-press only exists on mobile Safari — everywhere else there was no handler and the browser's own text-selection took the press, so the map answered a hold with a text cursor instead of a pin. The map surface is correspondingly marked non-selectable (Leaflet's own CSS covers only tiles and markers, and never sets <code>-webkit-touch-callout</code>), while popup bodies stay selectable since they hold real content.</li>
+        <li><strong>Locate button:</strong> zooms to the user's current location, close enough to tell neighbouring cafes apart; tapping again returns to the previous view. Dragging the map resets it, so the next tap locates again.</li>
         <li><strong>Jump-to-city search:</strong> a separate search bar (distinct from cafe search) lets the user fly the map camera to any city, for browsing beans elsewhere</li>
         <li><strong>Bean rendering:</strong> see <a href="#beans">Bean &amp; dial system</a> for color ramp, wishlist styling, and the photo orbit behavior</li>
       </ul>
@@ -781,7 +795,8 @@ insert/update: profiles.id = auth.uid()
       <h3>Editing and deleting</h3>
       <ul>
         <li>An entry's author — and only its author — gets an <strong>Edit</strong> link on it in the cafe detail view. Fellow club members can read the entry but never change it.</li>
-        <li>The edit screen reopens every field: type, item name, rating, date, comment, photo (replace or remove), and the share targets. Changing shares <strong>replaces</strong> the set rather than adding to it, so an entry can be pulled back to My Map only.</li>
+        <li>The edit screen reopens every field: location, type, item name, rating, date, comment, photo (replace or remove), and the share targets. Changing shares <strong>replaces</strong> the set rather than adding to it, so an entry can be pulled back to My Map only.</li>
+        <li><strong>Changing location</strong> uses the same search, Nearby list and pin drop as adding, and moves only that entry: the original cafe and everyone else's entries there stay put. Nothing moves until Save.</li>
         <li><strong>Delete</strong> lives on the same screen behind a confirmation step. Deleting removes the entry's photo from storage and its club shares along with it.</li>
         <li>Wishlist items have no edit screen — a note is small enough that removing and re-adding is simpler — but their author can <strong>Remove</strong> them from the cafe detail view.</li>
       </ul>
@@ -862,7 +877,7 @@ insert/update: profiles.id = auth.uid()
     </section>
 
     <footer>
-      Coffee Grindr build spec · v1 · generated from product design conversation · edit any section independently — each is self-contained enough to hand to a model or engineer on its own.
+      Coffee Connoisseur build spec · v1 · generated from product design conversation · edit any section independently — each is self-contained enough to hand to a model or engineer on its own.
     </footer>
 
   </main>

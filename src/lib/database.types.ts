@@ -357,6 +357,7 @@ export type Database = {
       delete_club: { Args: { p_club_id: string }; Returns: undefined }
       is_club_member: { Args: { p_club_id: string }; Returns: boolean }
       is_club_owner: { Args: { p_club_id: string }; Returns: boolean }
+      leave_club: { Args: { p_club_id: string }; Returns: undefined }
       join_club: {
         Args: { p_invite_code: string }
         Returns: {
@@ -412,6 +413,7 @@ export type Database = {
       }
       update_entry: {
         Args: {
+          p_cafe_id?: string
           p_club_ids: string[]
           p_comment: string
           p_entry_id: string

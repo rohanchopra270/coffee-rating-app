@@ -43,7 +43,7 @@ describe("splashRemainingMs", () => {
 
   it("adds nothing to a load that already took longer than the floor", () => {
     expect(splashRemainingMs(MIN_VISIBLE_MS)).toBe(0);
-    expect(splashRemainingMs(3000)).toBe(0);
+    expect(splashRemainingMs(MIN_VISIBLE_MS + 1000)).toBe(0);
   });
 
   it("falls back to the full floor if the clock reads implausibly", () => {

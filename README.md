@@ -1,9 +1,9 @@
-# Coffee Grindr
+# Coffee Connoisseur
 
 rate it, date it, snap it, map it — a shared, map-based coffee & pastry journal for friend groups.
 
-See [`docs/coffee-grindr-spec.html`](docs/coffee-grindr-spec.html) for the full build spec and
-[`docs/coffee-grindr-build-guide.html`](docs/coffee-grindr-build-guide.html) for how to build and deploy it.
+See [`docs/coffee-connoisseur-spec.html`](docs/coffee-connoisseur-spec.html) for the full build spec and
+[`docs/coffee-connoisseur-build-guide.html`](docs/coffee-connoisseur-build-guide.html) for how to build and deploy it.
 
 ## Status
 
@@ -33,7 +33,7 @@ won't interfere with local dev hot reload.
 
 ## Supabase
 
-Project: `coffee-grindr` (region `eu-west-2`). Migrations live in `supabase/migrations/` and were
+Project: `coffee-grindr` in the Supabase dashboard, from before the rename (region `eu-west-2`). Migrations live in `supabase/migrations/` and were
 applied directly to the project:
 
 - `20260807163900_schema_and_rls.sql` — `clubs`, `club_members`, `cafes`, `entries`,
@@ -120,5 +120,5 @@ The Vercel deployment doesn't use any of this.
 ## Deploying
 
 Push to GitHub and connect the repo to Vercel; see the build guide's
-[deploy section](docs/coffee-grindr-build-guide.html#deploy) for the full flow, including adding
+[deploy section](docs/coffee-connoisseur-build-guide.html#deploy) for the full flow, including adding
 the app to an iPhone home screen as a PWA.

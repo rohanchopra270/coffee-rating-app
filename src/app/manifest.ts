@@ -2,8 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Coffee Grindr",
-    short_name: "Coffee Grindr",
+    name: "Coffee Connoisseur",
+    // Phones cut home screen labels off at around 12 characters.
+    short_name: "Connoisseur",
     description:
       "rate it, date it, snap it, map it — a shared, map-based coffee & pastry journal for friend groups.",
     start_url: "/",
