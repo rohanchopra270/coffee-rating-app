@@ -13,6 +13,10 @@ photo and tasting notes, and share it with private Coffee Clubs.
 [Product spec](docs/coffee-connoisseur-spec.html) ·
 [Database migrations](supabase/migrations)
 
+| Find it on the map | Score it | Follow the feed |
+|:---:|:---:|:---:|
+| <img src="docs/images/map.jpg" width="250" alt="Map of Bristol with cafes shown as coffee beans coloured by score, one opened to show a cappuccino rated 9"> | <img src="docs/images/score.jpg" width="250" alt="Scoring a coffee 10 out of 10 on an arc-shaped dial, with a date, tasting notes and clubs to share it to"> | <img src="docs/images/feed.jpg" width="250" alt="Feed of logged coffees with photos, scores and tasting notes, alongside wishlist additions"> |
+
 ## What it does
 
 - **Map:** every cafe is a coffee bean, coloured by its average score. Zoom in and photos orbit it.
