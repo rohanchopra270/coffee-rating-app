@@ -28,7 +28,7 @@ export function GrindingCta() {
         aria-busy={pending}
         className="h-[52px] w-full text-base"
       >
-        Let&apos;s get grinding →
+        Begin the tasting →
       </Button>
     </>
   );

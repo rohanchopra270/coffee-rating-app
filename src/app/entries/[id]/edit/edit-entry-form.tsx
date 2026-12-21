@@ -269,7 +269,7 @@ export function EditEntryForm({ clubs, entry }: { clubs: ClubOption[]; entry: Ed
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="edit-comment" className="text-sm font-medium text-foreground">
-          Comment
+          Tasting notes
         </label>
         <textarea
           id="edit-comment"

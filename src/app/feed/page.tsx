@@ -55,7 +55,7 @@ export default async function FeedPage({
       <FeedFilters clubs={clubs} filters={filters} />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {order.length === 0 && <p className="p-6 text-center text-sm text-muted">Nothing here yet.</p>}
+        {order.length === 0 && <p className="p-6 text-center text-sm text-muted">Nothing to savour yet.</p>}
         <ul className="flex flex-col divide-y divide-border">
           {order.map((row) => {
             if (row.kind === "entry") {

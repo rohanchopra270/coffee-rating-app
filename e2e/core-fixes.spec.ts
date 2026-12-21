@@ -140,7 +140,7 @@ test.describe("nearby cafe panel", () => {
 });
 
 // Falling-beans loading takeover (src/components/grinding-loader.tsx), shown
-// while "Let's get grinding" is in flight.
+// while "Begin the tasting" is in flight.
 test.describe("grinding loader", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/dev-harness");
@@ -149,7 +149,7 @@ test.describe("grinding loader", () => {
 
   test("covers the screen and announces itself politely", async ({ page }) => {
     await page.getByTestId("grinding-show").click();
-    const loader = page.getByRole("status").filter({ hasText: "Grinding…" });
+    const loader = page.getByRole("status").filter({ hasText: "Preparing your tasting…" });
     await expect(loader).toBeVisible();
     await expect(loader).toHaveAttribute("aria-live", "polite");
   });
@@ -190,7 +190,7 @@ test.describe("app boot splash", () => {
   }) => {
     await page.goto("/login");
     await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
-    await expect(page.getByText("Warming up…")).toHaveCount(0);
+    await expect(page.getByText("Warming the cups…")).toHaveCount(0);
   });
 
   test("the inline variant fills its region instead of taking the viewport", async ({ page }) => {
@@ -200,7 +200,7 @@ test.describe("app boot splash", () => {
 
     const loader = section.getByRole("status");
     await expect(loader).toBeVisible();
-    await expect(loader.getByText("Loading the map…")).toBeVisible();
+    await expect(loader.getByText("Consulting the map…")).toBeVisible();
     // Same beans as the takeover, so the handover mid-boot doesn't jump.
     await expect(section.locator(".grind-bean")).toHaveCount(5);
 
@@ -219,12 +219,12 @@ test.describe("welcome screen CTA", () => {
     await page.goto("/dev-harness");
     const section = page.getByTestId("welcome-section");
     await section.scrollIntoViewIfNeeded();
-    const cta = section.getByRole("button", { name: /Let.s get grinding/ });
+    const cta = section.getByRole("button", { name: /Begin the tasting/ });
     await expect(cta).toHaveAttribute("type", "submit");
     // Not yet in flight, so no takeover and the button is live. Keyed on the
     // takeover's own label rather than on beans, since the inline harness
     // elsewhere on this page legitimately has beans of its own.
     await expect(cta).toBeEnabled();
-    await expect(page.getByText("Grinding…")).toHaveCount(0);
+    await expect(page.getByText("Preparing your tasting…")).toHaveCount(0);
   });
 });

@@ -396,7 +396,7 @@ export function MapView({
       {showSavedToast && (
         <div className="absolute inset-x-0 top-3 z-[1100] flex justify-center">
           <div className="rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background shadow-lg">
-            Saved to the map
+            Added to your collection
           </div>
         </div>
       )}

@@ -338,7 +338,7 @@ export function EntryWizard({
           <button type="button" onClick={() => setStep("type-photo")} className="text-xs text-muted underline">
             Back
           </button>
-          <h1 className="text-lg font-semibold text-foreground">Rate it</h1>
+          <h1 className="text-lg font-semibold text-foreground">Score it</h1>
           <RatingDial value={rating} onChange={setRating} />
 
           <div className="flex flex-col gap-1.5">
@@ -356,7 +356,7 @@ export function EntryWizard({
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="comment" className="text-sm font-medium text-foreground">
-              Comment
+              Tasting notes
             </label>
             <textarea
               id="comment"

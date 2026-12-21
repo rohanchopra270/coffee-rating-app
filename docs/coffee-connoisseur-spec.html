@@ -258,7 +258,7 @@
 
   <nav class="toc">
     <div class="brand">Coffee Grind<span>r</span></div>
-    <div class="tagline">rate it, date it, snap it, map it</div>
+    <div class="tagline">sip it, score it, snap it, map it</div>
 
     <h4>Overview</h4>
     <ul>
@@ -304,7 +304,7 @@
     <header class="doc-header">
       <div class="label">Build spec · v1</div>
       <h1>Coffee Grind<span>r</span></h1>
-      <div class="sub">rate it, date it, snap it, map it — a shared, map-based coffee &amp; pastry journal for friend groups.</div>
+      <div class="sub">sip it, score it, snap it, map it — a shared, map-based coffee &amp; pastry tasting journal for friend groups.</div>
     </header>
 
     <section id="summary">
@@ -377,9 +377,9 @@
         and what a Coffee Club is.
       </p>
       <p>
-        Dismissing it via <strong>"Let's get grinding"</strong> raises a full-screen
+        Dismissing it via <strong>"Begin the tasting"</strong> raises a full-screen
         <strong>falling-beans loader</strong>: beans drop from above into the app mark's cup, which fills as
-        they land, over a "Grinding…" label. This is not decoration for its own sake — the button fires a
+        they land, over a "Preparing your tasting…" label. This is not decoration for its own sake — the button fires a
         server action <em>and then</em> navigates to the Map, the heaviest screen in the app (every visible
         bean fetched, then Leaflet and its tiles mounted), and with nothing on screen for that whole gap the
         tap read as having missed. The loader is driven by <code>useFormStatus</code>, so it covers exactly
@@ -785,9 +785,9 @@ insert/update: profiles.id = auth.uid()
         <li><strong>Choose entry type.</strong> Coffee or pastry — each gets its own rating, photo, and comment.</li>
         <li><strong>Take or upload a photo.</strong> Two distinct actions — <em>Take photo</em> opens the camera, <em>Upload photo</em> opens the existing photo library. A single input carrying <code>capture</code> only ever offers the camera, so an already-taken photo could not be uploaded at all.</li>
         <li><strong>Name the item.</strong> Free text (e.g. "flat white", "almond croissant").</li>
-        <li><strong>Rate it.</strong> Arc dial, 1–10.</li>
+        <li><strong>Score it.</strong> Arc dial, 1–10.</li>
         <li><strong>Set the date.</strong> Defaults to today; editable/backdatable. (Wishlist items skip this step entirely — see Wishlist.)</li>
-        <li><strong>Add a comment.</strong></li>
+        <li><strong>Add tasting notes.</strong></li>
         <li><strong>Choose who to share it with.</strong> Always saved to the author's own My Map. Additionally shareable to zero, one, several, or all of the user's clubs, chosen at save time — only shown if the user belongs to at least one club.</li>
         <li><strong>Save.</strong> The cafe's bean updates on the map immediately, and the entry appears in the feed. <strong>One tap is one entry.</strong> The Save button locks on the first tap and is never handed back on success — it stays disabled and reading "Saving…" right through the navigation that follows, until the Map replaces the screen. This matters because a client navigation returns immediately and the page keeps rendering until it completes: an earlier version cleared its saving flag <em>before</em> navigating, so the user sat on the filled-in form with a live Save button for as long as the Map took to fetch its beans and mount Leaflet, and tapping again — which is what anyone does when a button looks like it did nothing — wrote a second entry. The lock is released only on failure, which is the one case where the user is still somewhere they can sensibly retry from. A synchronous ref backs the disabled state, since state alone only takes effect on the next render and so cannot stop two taps dispatched within one frame. The same guard covers wishlist saves and the edit screen's save and delete.</li>
       </ol>

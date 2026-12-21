@@ -39,5 +39,5 @@ export function AppBootSplash() {
 
   if (!visible || !shouldShowBootSplash(pathname)) return null;
 
-  return <GrindingLoader label="Warming up…" />;
+  return <GrindingLoader label="Warming the cups…" />;
 }

@@ -35,7 +35,7 @@ export default async function MemberEntriesPage({ params }: { params: Promise<{ 
         <h1 className="text-lg font-semibold text-foreground">{profile.display_name}&apos;s coffees logged</h1>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {entries.length === 0 && <p className="p-6 text-center text-sm text-muted">Nothing logged yet.</p>}
+        {entries.length === 0 && <p className="p-6 text-center text-sm text-muted">No tastings logged yet.</p>}
         <ul className="flex flex-col divide-y divide-border">
           {entries.map((entry) => (
             <EntryFeedItem key={entry.id} entry={entry} />

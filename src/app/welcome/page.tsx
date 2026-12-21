@@ -9,10 +9,10 @@ import { GrindingCta } from "./grinding-cta";
 // hand-picked approximation of it, and they can never drift from the real
 // map beans since both read the same function.
 const RAMP_LEGEND = [
-  { rating: 1, label: "meh, wouldn't rush back" },
-  { rating: 4, label: "decent, would sip again" },
-  { rating: 7, label: "good, tell your friends" },
-  { rating: 10, label: "life-changing. a must-visit." },
+  { rating: 1, label: "regrettable. we shan't speak of it." },
+  { rating: 4, label: "perfectly drinkable" },
+  { rating: 7, label: "distinguished. tell your friends." },
+  { rating: 10, label: "exquisite. a must-visit." },
 ];
 
 function LegendBean({ color, hollow = false }: { color: string; hollow?: boolean }) {
@@ -46,13 +46,13 @@ export default function WelcomePage() {
         <Logo className="h-[72px] w-[72px]" />
         <h1 className="text-[26px] font-bold tracking-tight text-foreground">Coffee Connoisseur</h1>
         <p className="text-center text-sm font-semibold tracking-wide text-rust">
-          rate it, date it, snap it, map it
+          sip it, score it, snap it, map it
         </p>
       </div>
 
       <p className="px-7 pb-5 text-center text-base leading-relaxed text-foreground">
-        A shared coffee &amp; pastry journal for you and your mates. Rate what you drink, upload a pic
-        and watch the map fill up with beans.
+        A tasting journal for you and your fellow connoisseurs. Score every cup, snap the evidence and map
+        your finest finds.
       </p>
 
       <div className="mx-7 mb-6 h-px bg-border" />
@@ -62,7 +62,7 @@ export default function WelcomePage() {
           <span className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-base">
             ☕️
           </span>
-          <h2 className="text-lg font-bold text-foreground">Bean there? Log it.</h2>
+          <h2 className="text-lg font-bold text-foreground">Bean there? Review it.</h2>
         </div>
         <div className="flex flex-col gap-1.5 pl-10">
           <p className="text-sm leading-snug text-muted">
@@ -72,10 +72,10 @@ export default function WelcomePage() {
             <b className="text-foreground">2. Snap a photo</b> — of the coffee, the pastry, the company
           </p>
           <p className="text-sm leading-snug text-muted">
-            <b className="text-foreground">3. Rate it 1–10</b> — slide the dial
+            <b className="text-foreground">3. Score it 1–10</b> — slide the dial
           </p>
           <p className="text-sm leading-snug text-muted">
-            <b className="text-foreground">4. Add a comment</b> — become the connoisseur you&apos;ve
+            <b className="text-foreground">4. Add tasting notes</b> — become the connoisseur you&apos;ve
             always wanted to be
           </p>
         </div>
@@ -86,7 +86,7 @@ export default function WelcomePage() {
           <span className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-base">
             📍
           </span>
-          <h2 className="text-lg font-bold text-foreground">Populate the map</h2>
+          <h2 className="text-lg font-bold text-foreground">Curate your map</h2>
         </div>
         <p className="pl-10 text-sm leading-relaxed text-muted">
           Every bean you drop is coloured by your 1–10 rating:
@@ -110,7 +110,7 @@ export default function WelcomePage() {
           <span className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-base">
             👥
           </span>
-          <h2 className="text-lg font-bold text-foreground">Share with your Coffee Club</h2>
+          <h2 className="text-lg font-bold text-foreground">Compare notes with your Coffee Club</h2>
         </div>
         <p className="pl-10 text-sm leading-relaxed text-muted">
           Coffee Clubs are the place to socialise and view each other&apos;s ratings — join one with an
@@ -120,7 +120,7 @@ export default function WelcomePage() {
 
       <form action={dismissWelcome} className="mt-auto flex flex-col items-center gap-2.5 px-7 pb-8 pt-2">
         <GrindingCta />
-        <p className="text-xs text-stone">you&apos;re in good (caffeinated) company</p>
+        <p className="text-xs text-stone">you&apos;re in discerning (caffeinated) company</p>
       </form>
     </div>
   );
