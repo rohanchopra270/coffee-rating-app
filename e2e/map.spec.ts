@@ -105,12 +105,13 @@ test.describe("map", () => {
   // and each individual club as its own filter chip. The middle chip is
   // "All", not "All clubs" — it includes personal entries too, so naming it
   // after clubs would misdescribe the set.
-  test("filter row offers My Map alongside All and per-club chips", async ({ page }) => {
+  test("filter row offers My Map alongside All and a list of clubs", async ({ page }) => {
     const section = page.getByTestId("map-section");
     await expect(section.getByRole("button", { name: "My Map", exact: true })).toBeVisible();
     await expect(section.getByRole("button", { name: "All", exact: true })).toBeVisible();
-    await expect(section.getByRole("button", { name: "Club A", exact: true })).toBeVisible();
-    await expect(section.getByRole("button", { name: "Club B", exact: true })).toBeVisible();
+    await section.getByRole("button", { name: "Select Coffee Club" }).click();
+    await expect(section.getByRole("checkbox", { name: "Club A" })).toBeVisible();
+    await expect(section.getByRole("checkbox", { name: "Club B" })).toBeVisible();
   });
 
   // Leaflet's default zoom control sits top-left, underneath the club chips

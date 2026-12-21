@@ -575,7 +575,7 @@ export function MapView({
       )}
 
       <div className="absolute bottom-6 right-6 z-[1000] flex gap-3">
-        <LocateButton map={map} onLocated={setHere} />
+        <LocateButton map={map} known={here} onLocated={setHere} />
         <Link
           href="/entries/new"
           className="flex h-14 w-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg"
